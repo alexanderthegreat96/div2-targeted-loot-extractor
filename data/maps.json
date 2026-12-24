@@ -1,0 +1,703 @@
+[
+ {
+  "id": "dc",
+  "name": "Washington, D.C.",
+  "mission_unit": 36,
+  "district_unit": 90,
+  "obstacle_radius": 20,
+  "countdown": true,
+  "locations": [
+   {
+    "id": "1",
+    "name": "Dark Zone West",
+    "kind": "dark_zone",
+    "x": 309,
+    "y": 244,
+    "area": true
+   },
+   {
+    "id": "2",
+    "name": "West End",
+    "kind": "district",
+    "x": 514,
+    "y": 344,
+    "area": true
+   },
+   {
+    "id": "3",
+    "name": "Foggy Bottom",
+    "kind": "district",
+    "x": 540,
+    "y": 544,
+    "area": true
+   },
+   {
+    "id": "4",
+    "name": "Downtown West",
+    "kind": "district",
+    "x": 787,
+    "y": 401,
+    "area": true
+   },
+   {
+    "id": "5",
+    "name": "Constitution Hall",
+    "kind": "district",
+    "x": 790,
+    "y": 576,
+    "area": true
+   },
+   {
+    "id": "6",
+    "name": "White House",
+    "kind": "district",
+    "x": 1003,
+    "y": 501,
+    "area": true
+   },
+   {
+    "id": "7",
+    "name": "Downtown East",
+    "kind": "district",
+    "x": 1254,
+    "y": 427,
+    "area": true
+   },
+   {
+    "id": "8",
+    "name": "Federal Triangle",
+    "kind": "district",
+    "x": 1306,
+    "y": 615,
+    "area": true
+   },
+   {
+    "id": "9",
+    "name": "Judiciary Square",
+    "kind": "district",
+    "x": 1520,
+    "y": 473,
+    "area": true
+   },
+   {
+    "id": "10",
+    "name": "Dark Zone East",
+    "kind": "dark_zone",
+    "x": 1756,
+    "y": 548,
+    "area": true
+   },
+   {
+    "id": "11",
+    "name": "West Potomac Park",
+    "kind": "district",
+    "x": 822,
+    "y": 767,
+    "area": true
+   },
+   {
+    "id": "12",
+    "name": "East Mall",
+    "kind": "district",
+    "x": 1436,
+    "y": 763,
+    "area": true
+   },
+   {
+    "id": "13",
+    "name": "Dark Zone South",
+    "kind": "dark_zone",
+    "x": 1178,
+    "y": 948,
+    "area": true
+   },
+   {
+    "id": "14",
+    "name": "Southwest",
+    "kind": "district",
+    "x": 1551,
+    "y": 927,
+    "area": true
+   },
+   {
+    "id": "17",
+    "name": "Federal Emergency Bunker",
+    "kind": "mission",
+    "x": 654,
+    "y": 296,
+    "area": false
+   },
+   {
+    "id": "19",
+    "name": "Bank Headquarters",
+    "kind": "mission",
+    "x": 853,
+    "y": 412,
+    "area": false
+   },
+   {
+    "id": "20",
+    "name": "Potomac Event Center",
+    "kind": "mission",
+    "x": 479,
+    "y": 481,
+    "area": false
+   },
+   {
+    "id": "21",
+    "name": "Roosevelt Island",
+    "kind": "stronghold",
+    "x": 340,
+    "y": 651,
+    "area": false
+   },
+   {
+    "id": "22",
+    "name": "DCD Headquarters",
+    "kind": "mission",
+    "x": 937,
+    "y": 571,
+    "area": false
+   },
+   {
+    "id": "25",
+    "name": "Tens Nightclub: Zodiac",
+    "kind": "manhunt",
+    "x": 1245,
+    "y": 366,
+    "area": false,
+    "shared": true
+   },
+   {
+    "id": "26",
+    "name": "Grand Washington Hotel",
+    "kind": "mission",
+    "x": 1267,
+    "y": 432,
+    "area": false
+   },
+   {
+    "id": "27",
+    "name": "District Union Arena",
+    "kind": "stronghold",
+    "x": 1401,
+    "y": 440,
+    "area": false
+   },
+   {
+    "id": "30",
+    "name": "Jefferson Trade Center",
+    "kind": "mission",
+    "x": 1233,
+    "y": 607,
+    "area": false
+   },
+   {
+    "id": "31",
+    "name": "Tidal Basin",
+    "kind": "stronghold",
+    "x": 893,
+    "y": 779,
+    "area": false
+   },
+   {
+    "id": "32",
+    "name": "Lincoln Memorial",
+    "kind": "mission",
+    "x": 622,
+    "y": 781,
+    "area": false
+   },
+   {
+    "id": "33",
+    "name": "ViewPoint Museum",
+    "kind": "mission",
+    "x": 1480,
+    "y": 648,
+    "area": false
+   },
+   {
+    "id": "34",
+    "name": "American History Museum",
+    "kind": "mission",
+    "x": 1192,
+    "y": 733,
+    "area": false
+   },
+   {
+    "id": "35",
+    "name": "Air & Space Museum",
+    "kind": "mission",
+    "x": 1449,
+    "y": 843,
+    "area": false
+   },
+   {
+    "id": "36",
+    "name": "Capitol Building",
+    "kind": "stronghold",
+    "x": 1723,
+    "y": 761,
+    "area": false
+   },
+   {
+    "id": "39",
+    "name": "Jefferson Plaza",
+    "kind": "mission",
+    "x": 1377,
+    "y": 963,
+    "area": false
+   },
+   {
+    "id": "40",
+    "name": "Space Administration HQ",
+    "kind": "mission",
+    "x": 1589,
+    "y": 951,
+    "area": false
+   },
+   {
+    "id": "41",
+    "name": "Coney Island Ballpark",
+    "kind": "offsite",
+    "x": 1271,
+    "y": 226,
+    "area": false
+   },
+   {
+    "id": "42",
+    "name": "Coney Island Amusement Park",
+    "kind": "offsite",
+    "x": 1334,
+    "y": 226,
+    "area": false
+   },
+   {
+    "id": "43",
+    "name": "Camp White Oak",
+    "kind": "offsite",
+    "x": 1435,
+    "y": 232,
+    "area": false
+   },
+   {
+    "id": "44",
+    "name": "Manning National Zoo",
+    "kind": "offsite",
+    "x": 1571,
+    "y": 230,
+    "area": false
+   },
+   {
+    "id": "47",
+    "name": "United Ironworks: General Anderson",
+    "kind": "manhunt",
+    "x": 396,
+    "y": 801,
+    "area": false
+   },
+   {
+    "id": "48",
+    "name": "Washington National Airport: Bobby Guzmán",
+    "kind": "manhunt",
+    "x": 494,
+    "y": 984,
+    "area": false
+   },
+   {
+    "id": "49",
+    "name": "DARPA Research Labs",
+    "kind": "offsite",
+    "x": 613,
+    "y": 921,
+    "area": false
+   },
+   {
+    "id": "50",
+    "name": "The Pentagon",
+    "kind": "offsite",
+    "x": 632,
+    "y": 922,
+    "area": false
+   },
+   {
+    "id": "51",
+    "name": "The Pentagon: The Director",
+    "kind": "manhunt",
+    "x": 601,
+    "y": 988,
+    "area": false
+   },
+   {
+    "id": "CA-01",
+    "name": "Marina Supply Route",
+    "kind": "classified_assignment",
+    "x": 386,
+    "y": 358,
+    "area": false
+   },
+   {
+    "id": "CA-02",
+    "name": "The Georgetown Dead Zone",
+    "kind": "classified_assignment",
+    "x": 504,
+    "y": 240,
+    "area": false
+   },
+   {
+    "id": "CA-03",
+    "name": "Embassy Crash Site",
+    "kind": "classified_assignment",
+    "x": 596,
+    "y": 281,
+    "area": false
+   },
+   {
+    "id": "CA-04",
+    "name": "Detention Center Rescue",
+    "kind": "classified_assignment",
+    "x": 787,
+    "y": 338,
+    "area": false
+   },
+   {
+    "id": "CA-05",
+    "name": "Conspiracy Zone Hideout",
+    "kind": "classified_assignment",
+    "x": 914,
+    "y": 367,
+    "area": false
+   },
+   {
+    "id": "CA-06",
+    "name": "National Bond Armory",
+    "kind": "classified_assignment",
+    "x": 1066,
+    "y": 413,
+    "area": false
+   },
+   {
+    "id": "CA-07",
+    "name": "The Capitol Globe Anomaly",
+    "kind": "classified_assignment",
+    "x": 1124,
+    "y": 353,
+    "area": false
+   },
+   {
+    "id": "CA-09",
+    "name": "Nelson Theatre Hostages",
+    "kind": "classified_assignment",
+    "x": 1237,
+    "y": 516,
+    "area": false
+   },
+   {
+    "id": "CA-10",
+    "name": "Aquarium Civilian Rescue",
+    "kind": "classified_assignment",
+    "x": 1114,
+    "y": 553,
+    "area": false
+   },
+   {
+    "id": "CA-11",
+    "name": "McMillan Reservoir Assault",
+    "kind": "classified_assignment",
+    "x": 1490,
+    "y": 338,
+    "area": false
+   },
+   {
+    "id": "CA-12",
+    "name": "The District Mall Inferno",
+    "kind": "classified_assignment",
+    "x": 1538,
+    "y": 420,
+    "area": false
+   },
+   {
+    "id": "CA-13",
+    "name": "NSA Security Alert",
+    "kind": "classified_assignment",
+    "x": 1667,
+    "y": 797,
+    "area": false
+   },
+   {
+    "id": "CA-14",
+    "name": "Library of Congress Retrieval",
+    "kind": "classified_assignment",
+    "x": 1710,
+    "y": 847,
+    "area": false
+   },
+   {
+    "id": "X1",
+    "name": "Pentco Fairview Power Plant",
+    "kind": "offsite",
+    "x": 1766,
+    "y": 337,
+    "area": false
+   },
+   {
+    "id": "X2",
+    "name": "Unnamed site (top right)",
+    "kind": "offsite",
+    "x": 1872,
+    "y": 221,
+    "area": false
+   }
+  ],
+  "cyan": false
+ },
+ {
+  "id": "ny",
+  "name": "New York",
+  "mission_unit": 32,
+  "district_unit": 90,
+  "obstacle_radius": 20.0,
+  "countdown": false,
+  "cyan": false,
+  "locations": [
+   {
+    "id": "1",
+    "name": "The Tombs",
+    "kind": "mission",
+    "x": 1174,
+    "y": 327,
+    "area": false
+   },
+   {
+    "id": "2",
+    "name": "Stranded Tanker",
+    "kind": "mission",
+    "x": 1304,
+    "y": 519,
+    "area": false
+   },
+   {
+    "id": "3",
+    "name": "Pathway Park",
+    "kind": "mission",
+    "x": 907,
+    "y": 499,
+    "area": false
+   },
+   {
+    "id": "4",
+    "name": "Wall Street",
+    "kind": "mission",
+    "x": 826,
+    "y": 752,
+    "area": false
+   },
+   {
+    "id": "5",
+    "name": "Liberty Island",
+    "kind": "mission",
+    "x": 778,
+    "y": 850,
+    "area": false
+   },
+   {
+    "id": "A",
+    "name": "Civic Center",
+    "kind": "district",
+    "x": 1130,
+    "y": 363,
+    "area": true
+   },
+   {
+    "id": "B",
+    "name": "Two Bridges",
+    "kind": "district",
+    "x": 1243,
+    "y": 516,
+    "area": true
+   },
+   {
+    "id": "C",
+    "name": "Battery Park",
+    "kind": "district",
+    "x": 749,
+    "y": 658,
+    "area": true
+   },
+   {
+    "id": "D",
+    "name": "Financial District",
+    "kind": "district",
+    "x": 927,
+    "y": 747,
+    "area": true
+   }
+  ]
+ },
+ {
+  "id": "bk",
+  "name": "Brooklyn",
+  "mission_unit": 48,
+  "district_unit": 168,
+  "obstacle_radius": 30.0,
+  "countdown": false,
+  "cyan": true,
+  "locations": [
+   {
+    "id": "1",
+    "name": "DUMBO Skate Park",
+    "kind": "mission",
+    "x": 1454,
+    "y": 427,
+    "area": false
+   },
+   {
+    "id": "2",
+    "name": "CERA Clinic",
+    "kind": "mission",
+    "x": 1458,
+    "y": 596,
+    "area": false
+   },
+   {
+    "id": "3",
+    "name": "Bridge Park Pier",
+    "kind": "mission",
+    "x": 693,
+    "y": 738,
+    "area": false
+   },
+   {
+    "id": "4",
+    "name": "Clark Street",
+    "kind": "mission",
+    "x": 850,
+    "y": 882,
+    "area": false
+   },
+   {
+    "id": "5",
+    "name": "H5 Refinery",
+    "kind": "mission",
+    "x": 1599,
+    "y": 570,
+    "area": false
+   },
+   {
+    "id": "6",
+    "name": "The Art Museum",
+    "kind": "mission",
+    "x": 1482,
+    "y": 806,
+    "area": false
+   },
+   {
+    "id": "7",
+    "name": "Army Terminal",
+    "kind": "mission",
+    "x": 1217,
+    "y": 882,
+    "area": false
+   },
+   {
+    "id": "A",
+    "name": "DUMBO",
+    "kind": "district",
+    "x": 1226,
+    "y": 464,
+    "area": true
+   },
+   {
+    "id": "B",
+    "name": "Brooklyn Heights",
+    "kind": "district",
+    "x": 835,
+    "y": 694,
+    "area": true
+   }
+  ]
+ },
+ {
+  "id": "cp",
+  "name": "Central Park",
+  "mission_unit": 30,
+  "district_unit": 96,
+  "obstacle_radius": 18.75,
+  "countdown": false,
+  "cyan": true,
+  "locations": [
+   {
+    "id": "1",
+    "name": "The Apthorp",
+    "kind": "mission",
+    "x": 769,
+    "y": 253,
+    "area": false
+   },
+   {
+    "id": "2",
+    "name": "The Majestic",
+    "kind": "mission",
+    "x": 958,
+    "y": 470,
+    "area": false
+   },
+   {
+    "id": "3",
+    "name": "Matthew May College of Criminal Justice",
+    "kind": "mission",
+    "x": 829,
+    "y": 915,
+    "area": false
+   },
+   {
+    "id": "4",
+    "name": "Central Park",
+    "kind": "mission",
+    "x": 1057,
+    "y": 531,
+    "area": false
+   },
+   {
+    "id": "5",
+    "name": "Natural History Museum of New York",
+    "kind": "mission",
+    "x": 946,
+    "y": 317,
+    "area": false
+   },
+   {
+    "id": "6",
+    "name": "Lincoln Center",
+    "kind": "mission",
+    "x": 938,
+    "y": 704,
+    "area": false
+   },
+   {
+    "id": "7",
+    "name": "One Columbus Circle",
+    "kind": "mission",
+    "x": 986,
+    "y": 865,
+    "area": false
+   },
+   {
+    "id": "A",
+    "name": "Dakota District",
+    "kind": "district",
+    "x": 894,
+    "y": 414,
+    "area": true
+   },
+   {
+    "id": "B",
+    "name": "Lincoln Square",
+    "kind": "district",
+    "x": 883,
+    "y": 754,
+    "area": true
+   }
+  ]
+ }
+]

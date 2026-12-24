@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd /d/development/div2-targeted-loot)",
+      "Read(//d/development/div2-targeted-loot/**)",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git -c user.name=div2loot -c user.email=noreply@localhost commit -q -m 'Baseline: div2loot Rust scanner before map-engine restructure *)"
+    ]
+  }
+}
