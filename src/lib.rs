@@ -1,7 +1,7 @@
 //! Reads the targeted loot from a Division 2 map screenshot.
 //!
 //! ```no_run
-//! let scanner = div2loot::Scanner::new();
+//! let scanner = map_engine::Scanner::new();
 //! let shot = image::open("map.png").unwrap().to_rgb8();
 //! for r in scanner.scan(&shot, None).unwrap().locations {
 //!     println!("{}: {:?}", r.location, r.loot.map(|l| l.name));
@@ -14,6 +14,11 @@ mod lock;
 mod math;
 mod sample;
 mod score;
+
+#[cfg(feature = "serve")]
+pub mod server;
+#[cfg(feature = "serve")]
+mod wire;
 
 pub use score::{Candidate, Reading, Status};
 

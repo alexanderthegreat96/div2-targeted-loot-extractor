@@ -1,7 +1,7 @@
 //! Real screenshots of all four maps, reshaped to other resolutions, aspect ratios and zooms.
 //! `expected.json` was checked against the icons by eye.
 
-use div2loot::{ScanError, Scanner, Status};
+use map_engine::{ScanError, Scanner, Status};
 use image::imageops::{self, FilterType};
 use image::{Rgb, RgbImage};
 use std::collections::HashMap;

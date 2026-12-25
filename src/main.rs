@@ -1,15 +1,17 @@
-use div2loot::{Report, Scanner, Status};
+use map_engine::{Report, Scanner, Status};
 use std::process::ExitCode;
 
 const HELP: &str = "\
 Reads targeted loot from a Division 2 map screenshot.
 
-Usage: div2loot [OPTIONS] <SCREENSHOT>...
+Usage: map-engine [OPTIONS] <SCREENSHOT>...
 
   -t, --table       Print a readable table instead of JSON
   -m, --map <ID>    Only look for this map: dc, ny, bk or cp
   -c, --capture     Capture the primary monitor instead of reading a file
                     (needs a build with --features capture)
+  -s, --serve [ADDR]  Run as an HTTP scan server for the Go API, default
+                      0.0.0.0:8820 (needs a build with --features serve)
   -h, --help        Show this help";
 
 fn main() -> ExitCode {
@@ -24,7 +26,8 @@ fn main() -> ExitCode {
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let (mut files, mut table, mut capture, mut map) = (Vec::new(), false, false, None);
-    let mut args = std::env::args().skip(1);
+    let mut serve: Option<String> = None;
+    let mut args = std::env::args().skip(1).peekable();
     while let Some(a) = args.next() {
         match a.as_str() {
             "-h" | "--help" => {
@@ -34,9 +37,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             "-t" | "--table" => table = true,
             "-c" | "--capture" => capture = true,
             "-m" | "--map" => map = Some(args.next().ok_or("--map needs an id")?),
+            "-s" | "--serve" => {
+                let addr = match args.peek() {
+                    Some(n) if !n.starts_with('-') => args.next().unwrap(),
+                    _ => "0.0.0.0:8820".to_string(),
+                };
+                serve = Some(addr);
+            }
             _ if a.starts_with('-') => return Err(format!("unknown option {a}\n\n{HELP}").into()),
             _ => files.push(a),
         }
+    }
+    if let Some(addr) = serve {
+        return run_server(&addr);
     }
     if files.is_empty() && !capture {
         return Err(format!("no screenshot given\n\n{HELP}").into());
@@ -76,6 +89,17 @@ fn print_table(r: &Report) {
             l.warnings.join("; ")
         );
     }
+}
+
+#[cfg(feature = "serve")]
+fn run_server(addr: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let workers = std::thread::available_parallelism().map_or(4, |n| n.get().min(8));
+    map_engine::server::serve(addr, workers)
+}
+
+#[cfg(not(feature = "serve"))]
+fn run_server(_addr: &str) -> Result<(), Box<dyn std::error::Error>> {
+    Err("this build has no server: rebuild with --features serve".into())
 }
 
 #[cfg(feature = "capture")]

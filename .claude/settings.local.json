@@ -5,7 +5,16 @@
       "Read(//d/development/div2-targeted-loot/**)",
       "Bash(git init *)",
       "Bash(git add *)",
-      "Bash(git -c user.name=div2loot -c user.email=noreply@localhost commit -q -m 'Baseline: div2loot Rust scanner before map-engine restructure *)"
+      "Bash(git -c user.name=div2loot -c user.email=noreply@localhost commit -q -m 'Baseline: div2loot Rust scanner before map-engine restructure *)",
+      "Bash(cargo build *)",
+      "PowerShell($c = Get-Command cargo -ErrorAction SilentlyContinue; if \\($c\\) { $c.Source; cargo --version } else { \"cargo not on PATH\"; Test-Path \"$env:USERPROFILE\\\\.cargo\\\\bin\\\\cargo.exe\" })",
+      "PowerShell(cargo build *)",
+      "PowerShell(cargo test *)",
+      "PowerShell(Out-Null *)",
+      "PowerShell(Receive-Job *)",
+      "Bash(./target/release/map-engine.exe *)",
+      "PowerShell(\"unknown map body:\"; curl.exe -s -X POST --data-binary \"xx\" \"http://127.0.0.1:8820/scan/mars\"; \"`ngarbage image body:\"; curl.exe -s -X POST --data-binary \"garbage\" \"http://127.0.0.1:8820/scan/auto\"; \"`nnot found body:\"; curl.exe -s \"http://127.0.0.1:8820/nope\")",
+      "Bash(git -c user.name=div2loot -c user.email=noreply@localhost commit -q -m 'Rename crate to map-engine; add --serve HTTP mode + ScanResult adapter *)"
     ]
   }
 }
