@@ -16,10 +16,14 @@ mod sample;
 mod score;
 
 #[cfg(feature = "serve")]
+mod config;
+#[cfg(feature = "serve")]
 pub mod server;
 #[cfg(feature = "serve")]
 mod wire;
 
+#[cfg(feature = "serve")]
+pub use config::ServerConfig;
 pub use score::{Candidate, Reading, Status};
 
 use image::RgbImage;

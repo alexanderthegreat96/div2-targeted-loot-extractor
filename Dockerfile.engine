@@ -1,0 +1,33 @@
+# Build the map-engine scan server (Rust) and ship it on a minimal base.
+# Replaces the old Python sidecar: same HTTP contract, one static-ish binary,
+# no OpenCV/ONNX/model. The icon bank and map data are baked into the binary at
+# build time (see build.rs), so the runtime image carries only the executable.
+
+ARG RUST_VERSION=1.96
+
+FROM rust:${RUST_VERSION}-slim AS build
+WORKDIR /src
+
+# build.rs turns icons/ + data/ into the embedded template bank, so both must be
+# present at compile time. src/ and the manifests complete the crate.
+COPY Cargo.toml Cargo.lock build.rs ./
+COPY src ./src
+COPY data ./data
+COPY icons ./icons
+
+RUN cargo build --release --features serve
+
+
+FROM debian:bookworm-slim
+
+# curl is only here for the container healthcheck below.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --system --create-home --user-group mapengine
+
+COPY --from=build /src/target/release/map-engine /usr/local/bin/map-engine
+
+USER mapengine
+EXPOSE 8820
+ENTRYPOINT ["map-engine", "--serve", "0.0.0.0:8820"]

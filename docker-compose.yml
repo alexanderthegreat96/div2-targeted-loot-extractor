@@ -1,0 +1,76 @@
+# Two services:
+#   api         the Go HTTP API (auth, scanning, daily loot storage, icon assets)
+#   map-engine  the Rust scan engine, internal-only (replaces the Python sidecar)
+#
+# Config reaches the api through env_file (.env) and the environment overrides
+# below; the Go side reads the process environment first, so these win.
+
+# Declared explicitly so `down`, `--rmi local` and `--volumes` stay scoped to
+# this project's label and can never touch another stack on the same daemon.
+name: map-engine
+
+services:
+  api:
+    container_name: div2-api
+    build:
+      context: ./server
+      dockerfile: ../Dockerfile.api
+      args:
+        VERSION: ${VERSION:-dev}
+    ports:
+      - "${DIV2_PORT:-8080}:8080"
+    # Optional: supply credentials etc. from a local .env without baking them in.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Container-internal wiring (not user-facing config).
+      - DIV2_HOST=0.0.0.0
+      - DIV2_PORT=8080
+      - DIV2_SIDECAR_ADDR=map-engine:8820
+      - DIV2_DATA_DIR=/app/data
+      - DIV2_ASSETS_DIR=/app/icons
+    volumes:
+      # Loot icon images served at /assets/ (the engine's own icon set).
+      - ./map_engine/icons:/app/icons:ro
+      # Daily loot JSON files, persisted across restarts.
+      - loot-data:/app/data
+    depends_on:
+      map-engine:
+        condition: service_healthy
+    networks:
+      - div2-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  map-engine:
+    container_name: div2-map-engine
+    build:
+      context: ./map_engine
+      dockerfile: ../Dockerfile.engine
+    # Internal only: the api is the only caller and the endpoint is unauthenticated.
+    expose:
+      - "8820"
+    networks:
+      - div2-network
+    restart: unless-stopped
+    healthcheck:
+      # The engine binds only after its embedded data is loaded, so a healthy
+      # /health means it is genuinely ready to scan.
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8820/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+networks:
+  div2-network:
+    driver: bridge
+
+volumes:
+  loot-data:

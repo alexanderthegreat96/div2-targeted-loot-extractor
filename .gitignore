@@ -1,1 +1,3 @@
-/target
+/map_engine/target
+/server/bin
+.env

@@ -26,7 +26,9 @@ fn main() -> ExitCode {
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let (mut files, mut table, mut capture, mut map) = (Vec::new(), false, false, None);
-    let mut serve: Option<String> = None;
+    // Outer None: not serving. Inner None: serve, resolving the address from
+    // config/.env. Inner Some: an explicit address given on the command line.
+    let mut serve: Option<Option<String>> = None;
     let mut args = std::env::args().skip(1).peekable();
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -39,8 +41,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             "-m" | "--map" => map = Some(args.next().ok_or("--map needs an id")?),
             "-s" | "--serve" => {
                 let addr = match args.peek() {
-                    Some(n) if !n.starts_with('-') => args.next().unwrap(),
-                    _ => "0.0.0.0:8820".to_string(),
+                    Some(n) if !n.starts_with('-') => Some(args.next().unwrap()),
+                    _ => None,
                 };
                 serve = Some(addr);
             }
@@ -49,7 +51,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     if let Some(addr) = serve {
-        return run_server(&addr);
+        return run_server(addr);
     }
     if files.is_empty() && !capture {
         return Err(format!("no screenshot given\n\n{HELP}").into());
@@ -92,13 +94,14 @@ fn print_table(r: &Report) {
 }
 
 #[cfg(feature = "serve")]
-fn run_server(addr: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let workers = std::thread::available_parallelism().map_or(4, |n| n.get().min(8));
-    map_engine::server::serve(addr, workers)
+fn run_server(explicit: Option<String>) -> Result<(), Box<dyn std::error::Error>> {
+    let cfg = map_engine::ServerConfig::load();
+    let addr = explicit.unwrap_or_else(|| cfg.addr());
+    map_engine::server::serve(&addr, cfg.workers)
 }
 
 #[cfg(not(feature = "serve"))]
-fn run_server(_addr: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn run_server(_explicit: Option<String>) -> Result<(), Box<dyn std::error::Error>> {
     Err("this build has no server: rebuild with --features serve".into())
 }
 
