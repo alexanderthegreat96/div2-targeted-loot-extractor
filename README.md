@@ -63,15 +63,15 @@ Everything is served by the Go API (default `:8080`). Scanning and loot require 
 session — call `POST /api/login` first; it sets an `HttpOnly` `session` cookie you send on subsequent
 requests.
 
-| Method & path | Auth | Purpose |
-|---|---|---|
-| `POST /api/login` | — | Log in with `{"username","password"}`; sets the `session` cookie. |
-| `POST /api/logout` | — | Clear the session. |
-| `POST /api/scan` | cookie | Scan an uploaded screenshot. |
-| `GET /api/loot` | cookie | The loot stored for the current game day. |
-| `GET /api/health` | — | `{"sidecar": true｜false}` — whether the scan engine is reachable. |
-| `GET /assets/<group>/<id>.png` | — | Loot icon images referenced by scan results. |
-| `GET /` | — | Web UI. |
+| Method & path                  | Auth   | Purpose                                                            |
+| ------------------------------ | ------ | ------------------------------------------------------------------ |
+| `POST /api/login`              | —      | Log in with `{"username","password"}`; sets the `session` cookie.  |
+| `POST /api/logout`             | —      | Clear the session.                                                 |
+| `POST /api/scan`               | cookie | Scan an uploaded screenshot.                                       |
+| `GET /api/loot`                | cookie | The loot stored for the current game day.                          |
+| `GET /api/health`              | —      | `{"sidecar": true｜false}` — whether the scan engine is reachable. |
+| `GET /assets/<group>/<id>.png` | —      | Loot icon images referenced by scan results.                       |
+| `GET /`                        | —      | Web UI.                                                            |
 
 ### `POST /api/scan`
 
@@ -86,28 +86,30 @@ Response (`200`), with `results` keyed by in-game map marker:
 
 ```jsonc
 {
-  "saved": true,            // set by the API when the result was stored (save mode)
-  "map": "dc",              // detected or forced map id
-  "imageHash": "c57755…",   // SHA-256 of the uploaded bytes
+  "saved": true, // set by the API when the result was stored (save mode)
+  "map": "dc", // detected or forced map id
+  "imageHash": "c57755…", // SHA-256 of the uploaded bytes
   "elapsedMs": 40,
   "results": {
-    "21": {                             // key = map marker id
-      "location": "Roosevelt Island",   // human-readable place name
-      "status": "candidate",            // see statuses below
-      "score": 0.9785,                  // top match confidence, 0–1
-      "margin": 0.3818,                 // how far the top match leads the runner-up
-      "top": [                          // best guesses, strongest first
+    "21": {
+      // key = map marker id
+      "location": "Roosevelt Island", // human-readable place name
+      "status": "candidate", // see statuses below
+      "score": 0.9785, // top match confidence, 0–1
+      "margin": 0.3818, // how far the top match leads the runner-up
+      "top": [
+        // best guesses, strongest first
         {
           "item_id": "hardwired",
           "name": "Hard Wired",
-          "group": "gearsets",          // brandsets | gearsets | gear | weapons
+          "group": "gearsets", // brandsets | gearsets | gear | weapons
           "asset": "/assets/gearsets/hardwired.png",
-          "score": 0.9785
-        }
+          "score": 0.9785,
+        },
       ],
-      "warnings": []                    // present only when non-empty
-    }
-  }
+      "warnings": [], // present only when non-empty
+    },
+  },
 }
 ```
 
@@ -136,22 +138,29 @@ With `?map=<id>` it returns just that area (`404` if it hasn't been scanned toda
       "scannedAt": "2026-12-25T14:30:13Z",
       "imageHash": "c57755…",
       "locations": {
-        "Roosevelt Island": {           // key = location name (marker id if unnamed)
+        "Roosevelt Island": {
+          // key = location name (marker id if unnamed)
           "marker": "21",
           "status": "candidate",
-          "loot": "Hard Wired",         // filled only for a clean candidate; "" otherwise
+          "loot": "Hard Wired", // filled only for a clean candidate; "" otherwise
           "itemId": "hardwired",
           "group": "gearsets",
           "asset": "/assets/gearsets/hardwired.png",
           "score": 0.9785,
           "margin": 0.3818,
           "warnings": [],
-          "suggestion": { "item_id": "…", "name": "…", "group": "…", "asset": "…", "score": 0.0 }
+          "suggestion": {
+            "item_id": "…",
+            "name": "…",
+            "group": "…",
+            "asset": "…",
+            "score": 0.0,
+          },
           // ^ an IconMatch, present only on rows that are NOT confirmed loot
-        }
-      }
-    }
-  }
+        },
+      },
+    },
+  },
 }
 ```
 
@@ -163,8 +172,9 @@ flag.
 
 ## Why it is built this way
 
-This project began as a Go API with a **Python scan sidecar** (OpenCV + a learned ONNX localiser). The
-scanning was rewritten in Rust; the design choices below are the result.
+The project was rebuilt this way to eliminate the need for Python's detection vectors. They are still very good,
+but not very customizable in terms of handling multiple resolutions, zoom and lighting configurations. It is also
+a really nice experiment to showcase what a language like Rust can do with minimal to zero dependencies on OpenCV and others.
 
 ### Rust for the scan engine
 
@@ -186,7 +196,7 @@ the game never rotates or non-uniformly stretches the map (almost certainly true
 a fixed-aspect map). Ultrawide / 16:10 / 4:3 were validated by reshaping 16:9 captures, not yet on real
 hardware at those aspect ratios.
 
-### Go for the API (kept, not rewritten)
+### Go for the API
 
 The web layer — auth, uploads, daily loot storage, embedded static UI, `/assets/` icon serving,
 `.env`/environment config — is I/O-bound glue that Go does well. Rewriting it in Rust would reproduce
@@ -214,14 +224,6 @@ The engine emits the same JSON shape the Go store and web UI already consume
 - **Icon URLs** are `/assets/<group>/<id>.png`, served from `map_engine/icons/` — one icon set, used
   both for matching and for display.
 - Fields the store and UI never read (`matrix`, `dimensions`) are dropped.
-
-### Config via `env_parser_rs`
-
-The engine reads its own settings (`MAP_ENGINE_HOST` / `MAP_ENGINE_PORT` / `MAP_ENGINE_WORKERS`) from a
-`.env` file using [`env_parser_rs`](https://crates.io/crates/env_parser_rs), mirroring the Go API's
-`envparser`, so both sides parse configuration the same way. An explicit `--serve <addr>` overrides.
-
----
 
 ## Credits
 
