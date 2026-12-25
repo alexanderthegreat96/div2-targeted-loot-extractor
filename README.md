@@ -1,6 +1,6 @@
 # The Division 2: Targeted Loot Extractor
 
-Upload a *Tom Clancy's The Division 2* full-map screenshot and get back the targeted loot for every
+Upload a _Tom Clancy's The Division 2_ full-map screenshot and get back the targeted loot for every
 location — mission, stronghold, control point, Dark Zone and district — at any resolution, aspect
 ratio or zoom. A small Go web API in front of a fast Rust scan engine.
 
@@ -15,6 +15,12 @@ engine over HTTP (`POST /scan/{city}`), stores the day's loot, and serves the ic
 `/assets/`. The engine recognises the map, locates every marker, and reads the icon sitting on it.
 
 ---
+
+## Preview
+
+![admin-ui-preview](loot.png)
+![admin-ui-scanner](scanner.png)
+![api](api.png)
 
 ## Running it
 
@@ -51,6 +57,110 @@ Engine internals, output format, and how to add new loot or maps live in
 
 ---
 
+## API
+
+Everything is served by the Go API (default `:8080`). Scanning and loot require an authenticated
+session — call `POST /api/login` first; it sets an `HttpOnly` `session` cookie you send on subsequent
+requests.
+
+| Method & path | Auth | Purpose |
+|---|---|---|
+| `POST /api/login` | — | Log in with `{"username","password"}`; sets the `session` cookie. |
+| `POST /api/logout` | — | Clear the session. |
+| `POST /api/scan` | cookie | Scan an uploaded screenshot. |
+| `GET /api/loot` | cookie | The loot stored for the current game day. |
+| `GET /api/health` | — | `{"sidecar": true｜false}` — whether the scan engine is reachable. |
+| `GET /assets/<group>/<id>.png` | — | Loot icon images referenced by scan results. |
+| `GET /` | — | Web UI. |
+
+### `POST /api/scan`
+
+Body: raw image bytes (`application/octet-stream` — PNG, JPEG, WebP or BMP), max 24 MiB.
+Query parameters:
+
+- `map` — `auto` (default), or force one of `dc`, `ny`, `bk`, `cp`.
+- `mode` — `save` (default: scan **and** persist to the day's loot), `test` (scan only, no store), or
+  `legacy` (older screenshots; applies the Ember Engine / Field General glyph guard; not persisted).
+
+Response (`200`), with `results` keyed by in-game map marker:
+
+```jsonc
+{
+  "saved": true,            // set by the API when the result was stored (save mode)
+  "map": "dc",              // detected or forced map id
+  "imageHash": "c57755…",   // SHA-256 of the uploaded bytes
+  "elapsedMs": 40,
+  "results": {
+    "21": {                             // key = map marker id
+      "location": "Roosevelt Island",   // human-readable place name
+      "status": "candidate",            // see statuses below
+      "score": 0.9785,                  // top match confidence, 0–1
+      "margin": 0.3818,                 // how far the top match leads the runner-up
+      "top": [                          // best guesses, strongest first
+        {
+          "item_id": "hardwired",
+          "name": "Hard Wired",
+          "group": "gearsets",          // brandsets | gearsets | gear | weapons
+          "asset": "/assets/gearsets/hardwired.png",
+          "score": 0.9785
+        }
+      ],
+      "warnings": []                    // present only when non-empty
+    }
+  }
+}
+```
+
+**Statuses** (`status` key): `candidate` — confident read, and the only status stored as confirmed
+loot (when it carries no warnings); `review` — probably right but flagged, see `warnings`; `unknown` —
+no reliable read, `top` holds the best guesses; `empty` — no loot icon at that spot, `top` is empty.
+In `legacy` mode a `candidate` for the shared Ember Engine glyph may be downgraded to `ambiguous`.
+(The response may also carry `dimensions` and `matrix` keys as `null` — legacy fields, unused.)
+
+Errors: `401` (not logged in), `413` (empty upload or over 24 MiB), `422` with `{"error": "…"}` (map
+not recognised, image undecodable, off-zoom capture, etc.).
+
+### `GET /api/loot`
+
+The stored loot for the current game day (the in-game reset is 08:00 UTC, so files roll over then).
+With `?map=<id>` it returns just that area (`404` if it hasn't been scanned today).
+
+```jsonc
+{
+  "date": "2026-12-25",
+  "updated": "2026-12-25T14:30:13Z",
+  "maps": {
+    "dc": {
+      "map": "dc",
+      "name": "Washington, D.C.",
+      "scannedAt": "2026-12-25T14:30:13Z",
+      "imageHash": "c57755…",
+      "locations": {
+        "Roosevelt Island": {           // key = location name (marker id if unnamed)
+          "marker": "21",
+          "status": "candidate",
+          "loot": "Hard Wired",         // filled only for a clean candidate; "" otherwise
+          "itemId": "hardwired",
+          "group": "gearsets",
+          "asset": "/assets/gearsets/hardwired.png",
+          "score": 0.9785,
+          "margin": 0.3818,
+          "warnings": [],
+          "suggestion": { "item_id": "…", "name": "…", "group": "…", "asset": "…", "score": 0.0 }
+          // ^ an IconMatch, present only on rows that are NOT confirmed loot
+        }
+      }
+    }
+  }
+}
+```
+
+**Internal (not public):** the Go API reaches the Rust engine over `POST /scan/{city}` and
+`GET /health` on `:8820`. The engine's JSON is exactly the `/api/scan` body minus the API-set `saved`
+flag.
+
+---
+
 ## Why it is built this way
 
 This project began as a Go API with a **Python scan sidecar** (OpenCV + a learned ONNX localiser). The
@@ -64,7 +174,7 @@ fixed reference zoom. Rust serves that directly:
 
 - **No fixed-view dependency.** The locator first tries the game's default map view; if that doesn't
   fit, it finds icon-like shapes anywhere on screen and solves for the map's placement from the
-  *angles between icon pairs*. Angles are invariant to resolution, zoom and pan, so only ~5 visible
+  _angles between icon pairs_. Angles are invariant to resolution, zoom and pan, so only ~5 visible
   icons are needed — not a pristine full-map capture.
 - **Speed and footprint.** No interpreter start-up, no model to load, no network round-trip to a
   separate CV process. Each scan is a few tens of milliseconds, parallelised across cores.
@@ -72,7 +182,7 @@ fixed reference zoom. Rust serves that directly:
   map data are baked into the binary at build time.
 
 Trade-off, stated honestly: the matcher solves for a **uniform scale + translation** only — it assumes
-the game never rotates or non-uniformly stretches the map (almost certainly true; you pan/zoom *around*
+the game never rotates or non-uniformly stretches the map (almost certainly true; you pan/zoom _around_
 a fixed-aspect map). Ultrawide / 16:10 / 4:3 were validated by reshaping 16:9 captures, not yet on real
 hardware at those aspect ratios.
 
@@ -120,5 +230,5 @@ The map coordinates, icon library, detection thresholds and the core matching ap
 whose calibration was contributed by **laurojillian (ProtoTrack)**. This project is a Rust + Go
 reimplementation of that scanner's engine and the surrounding service.
 
-Icons and *Tom Clancy's The Division 2* are property of **Ubisoft**. This is an unofficial,
+Icons and _Tom Clancy's The Division 2_ are property of **Ubisoft**. This is an unofficial,
 fan-made tool and is not affiliated with or endorsed by Ubisoft.

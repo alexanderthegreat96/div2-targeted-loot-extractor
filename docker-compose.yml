@@ -11,7 +11,7 @@ name: map-engine
 
 services:
   api:
-    container_name: div2-api
+    container_name: div2-targeted-loot-api
     build:
       context: ./server
       dockerfile: ../Dockerfile.api
