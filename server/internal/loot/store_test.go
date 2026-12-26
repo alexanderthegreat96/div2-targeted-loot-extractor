@@ -9,10 +9,20 @@ import (
 
 func fixedClock(t time.Time) func() time.Time { return func() time.Time { return t } }
 
-func keys(m map[string]LocationLoot) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
+// find returns the row with the given location name, or false if absent.
+func find(locs []LocationLoot, location string) (LocationLoot, bool) {
+	for _, l := range locs {
+		if l.Location == location {
+			return l, true
+		}
+	}
+	return LocationLoot{}, false
+}
+
+func locations(locs []LocationLoot) []string {
+	out := make([]string, 0, len(locs))
+	for _, l := range locs {
+		out = append(out, l.Location)
 	}
 	return out
 }
@@ -59,17 +69,17 @@ func TestSaveAndLatest(t *testing.T) {
 	if ny.Name != "New York" {
 		t.Fatalf("display name = %q", ny.Name)
 	}
-	// Keyed by the human-readable location name, with the marker preserved.
-	got, ok := ny.Locations["Civic Center"]
+	// Each row carries its human-readable location name and the marker.
+	got, ok := find(ny.Locations, "Civic Center")
 	if !ok {
-		t.Fatalf("expected location keyed by name; got keys %v", keys(ny.Locations))
+		t.Fatalf("expected a row named Civic Center; got locations %v", locations(ny.Locations))
 	}
 	if got.Marker != "A" || got.Loot != "Striker's Battlegear" || got.Asset != "/assets/division2/gearsets/striker.png" {
 		t.Fatalf("distilled loot wrong: %+v", got)
 	}
-	// An unnamed location falls back to its marker as the key.
-	if _, ok := ny.Locations["1"]; !ok {
-		t.Fatalf("expected marker-key fallback; got keys %v", keys(ny.Locations))
+	// An unnamed location falls back to its marker as the location name.
+	if _, ok := find(ny.Locations, "1"); !ok {
+		t.Fatalf("expected marker fallback as location; got locations %v", locations(ny.Locations))
 	}
 
 	latest, err := s.Latest()
@@ -131,7 +141,7 @@ func TestUnconfirmedMatchesStaySuggestions(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got := daily.Maps["ny"].Locations["Civic Center"]
+			got, _ := find(daily.Maps["ny"].Locations, "Civic Center")
 			if got.Loot != "" || got.ItemID != "" || got.Asset != "" || got.Group != "" ||
 				got.Suggestion == nil || got.Suggestion.ItemID != "striker" ||
 				got.Margin != 0.02 || len(got.Warnings) != 1 || got.Status != status {

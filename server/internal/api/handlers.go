@@ -28,7 +28,7 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("POST /api/login", h.login)
 	mux.HandleFunc("POST /api/logout", h.logout)
 	mux.HandleFunc("POST /api/scan", h.requireAuth(h.scan))
-	mux.HandleFunc("GET /api/loot", h.requireAuth(h.lootLatest))
+	mux.HandleFunc("GET /api/loot", h.lootLatest)
 	mux.HandleFunc("GET /api/health", h.health)
 	return mux
 }

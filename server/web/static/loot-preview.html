@@ -103,7 +103,8 @@
       return /^\d+$/.test(m) ? parseInt(m, 10) : 1000 + String(m).charCodeAt(0);
     }
 
-    function card(name, loc) {
+    function card(loc) {
+      const name = loc.location || loc.marker;
       const status = loc.status || 'unknown';
       const score = ((loc.score || 0) * 100).toFixed(1);
       // Older files kept unconfirmed guesses directly in loot.
@@ -133,8 +134,9 @@
     }
 
     function section(mapData) {
-      const entries = Object.entries(mapData.locations || {})
-        .sort((a, b) => markerKey(a[1].marker) - markerKey(b[1].marker) || a[0].localeCompare(b[0]));
+      const rows = (mapData.locations || [])
+        .sort((a, b) => markerKey(a.marker) - markerKey(b.marker)
+          || (a.location || '').localeCompare(b.location || ''));
       const when = mapData.scannedAt
         ? new Date(mapData.scannedAt).toLocaleString() : '';
       return `
@@ -142,9 +144,9 @@
           <div class="map-head">
             <span class="map-badge">${esc(mapData.map)}</span>
             <h2>${esc(mapData.name)}</h2>
-            <span class="scanned">${entries.length} locations · scanned ${esc(when)}</span>
+            <span class="scanned">${rows.length} locations · scanned ${esc(when)}</span>
           </div>
-          <div class="loot-grid">${entries.map(([n, l]) => card(n, l)).join('')}</div>
+          <div class="loot-grid">${rows.map(card).join('')}</div>
         </section>`;
     }
 

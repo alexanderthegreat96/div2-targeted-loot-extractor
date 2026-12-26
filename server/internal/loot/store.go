@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -36,6 +37,7 @@ var mapNames = map[string]string{
 
 // LocationLoot is the distilled result for one map marker.
 type LocationLoot struct {
+	Location   string             `json:"location"`
 	Marker     string             `json:"marker"` // in-game map marker (keyed by place name)
 	Status     string             `json:"status"`
 	Loot       string             `json:"loot"` // empty for unconfirmed rows
@@ -50,11 +52,23 @@ type LocationLoot struct {
 
 // MapLoot is the loot for one area on a given day.
 type MapLoot struct {
-	Map       string                  `json:"map"`
-	Name      string                  `json:"name"`
-	ScannedAt time.Time               `json:"scannedAt"`
-	ImageHash string                  `json:"imageHash"`
-	Locations map[string]LocationLoot `json:"locations"`
+	Map       string         `json:"map"`
+	Name      string         `json:"name"`
+	ScannedAt time.Time      `json:"scannedAt"`
+	ImageHash string         `json:"imageHash"`
+	Locations []LocationLoot `json:"locations"`
+}
+
+// sortLocations orders rows by marker (numerically when possible) and then by
+// location name, for a stable, deterministic result.
+func sortLocations(locs []LocationLoot) {
+	sort.Slice(locs, func(i, j int) bool {
+		mi, mj := markerKey(locs[i].Marker), markerKey(locs[j].Marker)
+		if mi != mj {
+			return mi < mj
+		}
+		return locs[i].Location < locs[j].Location
+	})
 }
 
 // DailyLoot is one day's loot across every scanned area.
@@ -156,18 +170,20 @@ func (s *Store) write(name string, d DailyLoot) error {
 	return os.Rename(tmp, filepath.Join(s.dir, name))
 }
 
-// distill reduces a full scan result to the stored loot, keyed by the
-// human-readable location name (falling back to the marker when a location has
-// no catalogued name). Only clean candidates populate the loot fields.
+// distill reduces a full scan result to the stored loot: a list of rows, each
+// carrying its human-readable location name (falling back to the marker when a
+// location has no catalogued name). Only clean candidates populate the loot
+// fields. Rows are sorted by marker (numerically when possible) for a stable,
+// deterministic order.
 func distill(res *scanner.ScanResult, scannedAt time.Time) MapLoot {
-	locs := make(map[string]LocationLoot, len(res.Results))
+	locs := make([]LocationLoot, 0, len(res.Results))
 	for marker, r := range res.Results {
-		key := strings.TrimSpace(r.Location)
-		if key == "" {
-			key = marker
+		name := strings.TrimSpace(r.Location)
+		if name == "" {
+			name = marker
 		}
 		row := LocationLoot{
-			Marker: marker, Status: r.Status, Score: r.Score,
+			Location: name, Marker: marker, Status: r.Status, Score: r.Score,
 			Margin: r.Margin, Warnings: r.Warnings,
 		}
 		if len(r.Top) > 0 {
@@ -179,8 +195,9 @@ func distill(res *scanner.ScanResult, scannedAt time.Time) MapLoot {
 				row.Suggestion = &best
 			}
 		}
-		locs[key] = row
+		locs = append(locs, row)
 	}
+	sortLocations(locs)
 	return MapLoot{
 		Map:       res.Map,
 		Name:      displayName(res.Map),
@@ -188,6 +205,15 @@ func distill(res *scanner.ScanResult, scannedAt time.Time) MapLoot {
 		ImageHash: res.ImageHash,
 		Locations: locs,
 	}
+}
+
+// markerKey orders markers numerically when they are numbers, placing any
+// non-numeric markers after the numbered ones.
+func markerKey(m string) int {
+	if n, err := strconv.Atoi(m); err == nil {
+		return n
+	}
+	return 1 << 30
 }
 
 func displayName(m string) string {
