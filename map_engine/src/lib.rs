@@ -9,11 +9,15 @@
 //! ```
 
 mod data;
+mod field;
 mod locate;
 mod lock;
+mod matcher;
 mod math;
+mod reading;
 mod sample;
 mod score;
+mod verdict;
 mod warning;
 
 #[cfg(feature = "serve")]
@@ -25,7 +29,7 @@ mod wire;
 
 #[cfg(feature = "serve")]
 pub use config::ServerConfig;
-pub use score::{Candidate, Reading, Status};
+pub use reading::{Candidate, Reading, Status};
 pub use warning::Warning;
 
 use image::RgbImage;

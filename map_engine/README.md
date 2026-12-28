@@ -65,7 +65,9 @@ let report = scanner.scan(&image, None)?;
    don't change with resolution, aspect ratio, zoom or pan. (`locate.rs`)
 2. **Measure icon size.** The game doesn't tie it to the map's scale, so it is measured per screenshot.
 3. **Read.** Compare each location's pixels to every icon: a quick half-resolution pass, then a precise
-   one for the best eight. Overlapping icons, padlocks and the countdown bar are masked. (`score.rs`)
+   one for the best eight. (`matcher.rs`) Overlapping icons, padlocks and the countdown bar are masked.
+   (`field.rs`, `lock.rs`)
+4. **Decide.** Check the score and its lead over the runner-up against the thresholds. (`verdict.rs`)
 
 ## Changing the data
 

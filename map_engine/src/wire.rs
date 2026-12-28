@@ -10,7 +10,7 @@
 //! `empty -> "empty"`. The store treats `candidate` with no warnings as
 //! confirmed loot, everything else as a suggestion.
 
-use crate::score::{Candidate, Reading, Status};
+use crate::reading::{Candidate, Reading, Status};
 use crate::{Report, Warning};
 use serde::Serialize;
 use std::collections::HashMap;

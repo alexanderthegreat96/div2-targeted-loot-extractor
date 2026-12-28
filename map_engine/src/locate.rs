@@ -5,9 +5,10 @@
 //!    pattern they form against each map's layout. Works for any zoom, pan and aspect ratio.
 
 use crate::data::{Data, Map, TIGHT, VIEW_H, VIEW_W};
+use crate::field::{Field, Placement};
+use crate::matcher::{quick, Quick};
 use crate::math::{dot, normalize};
 use crate::sample::{greenness, patch, whiteness, Transform};
-use crate::score::{Field, Placement, Quick};
 use image::RgbImage;
 use rayon::prelude::*;
 
@@ -173,7 +174,7 @@ fn quick_pass(
     let wanted: Vec<_> = map.locations.iter().filter(|l| l.area == area).step_by(every).collect();
     wanted
         .into_par_iter()
-        .filter_map(|l| Some((l.x, l.y, Field::read(img, map, l, p)?.quick(data, detail)[0].1)))
+        .filter_map(|l| Some((l.x, l.y, quick(&Field::read(img, map, l, p)?, data, detail)[0].1)))
         .collect()
 }
 
