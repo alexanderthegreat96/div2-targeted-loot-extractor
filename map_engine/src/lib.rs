@@ -28,6 +28,8 @@ mod config;
 #[cfg(feature = "serve")]
 pub mod server;
 #[cfg(feature = "serve")]
+mod sha256;
+#[cfg(feature = "serve")]
 mod wire;
 
 #[cfg(feature = "serve")]
