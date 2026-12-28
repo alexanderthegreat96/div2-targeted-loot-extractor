@@ -122,5 +122,11 @@ func (c *Config) Password() string {
 	return pw
 }
 
+// DevMode serves the loot without an API key. For local development only.
+func (c *Config) DevMode() bool {
+	on, err := strconv.ParseBool(c.str("DIV2_DEV_MODE", "false"))
+	return err == nil && on
+}
+
 func (c *Config) DataDir() string   { return c.str("DIV2_DATA_DIR", "data") }
 func (c *Config) AssetsDir() string { return c.str("DIV2_ASSETS_DIR", "sidecar/assets") }

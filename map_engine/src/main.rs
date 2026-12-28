@@ -1,18 +1,22 @@
 use map_engine::{Report, Scanner, Status};
 use std::process::ExitCode;
 
-const HELP: &str = "\
+const HELP: &str = concat!(
+    "\
 Reads targeted loot from a Division 2 map screenshot.
 
 Usage: map-engine [OPTIONS] <SCREENSHOT>...
 
   -t, --table       Print a readable table instead of JSON
-  -m, --map <ID>    Only look for this map: dc, ny, bk or cp
+  -m, --map <ID>    Only look for this map: ",
+    env!("MAP_IDS"),
+    "
   -c, --capture     Capture the primary monitor instead of reading a file
                     (needs a build with --features capture)
   -s, --serve [ADDR]  Run as an HTTP scan server for the Go API, default
                       0.0.0.0:8820 (needs a build with --features serve)
-  -h, --help        Show this help";
+  -h, --help        Show this help"
+);
 
 fn main() -> ExitCode {
     match run() {
@@ -78,6 +82,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 fn print_table(r: &Report) {
     println!("{} ({}, zoom {:.2}, {:.0} ms)", r.name, r.method, r.zoom, r.elapsed_ms);
     for l in &r.locations {
+        let warnings: Vec<_> = l.warnings.iter().map(|w| w.message()).collect();
         let (loot, score) = match (l.status, l.candidates.first()) {
             (Status::Empty, _) | (_, None) => ("-".to_owned(), 0.0),
             (Status::Confident, Some(c)) => (c.name.clone(), c.score),
@@ -88,7 +93,7 @@ fn print_table(r: &Report) {
             l.location,
             loot,
             score,
-            l.warnings.join("; ")
+            warnings.join("; ")
         );
     }
 }

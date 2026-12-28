@@ -4,15 +4,21 @@
 use image::{imageops::FilterType, GrayImage, Luma};
 use std::{env, fs, path::Path};
 
-const SIZES: [u32; 7] = [32, 34, 36, 38, 40, 42, 44];
-const SIDE: u32 = 40;
-const TIGHT: u32 = 20;
+#[path = "src/bank.rs"]
+mod bank;
+use bank::SIZES;
+
+const SIDE: u32 = bank::SIDE as u32;
+const TIGHT: u32 = bank::TIGHT as u32;
+/// Correlation from which two icons count as twins.
 const SIMILAR: f32 = 0.965;
 
 fn main() {
     println!("cargo:rerun-if-changed=icons");
     println!("cargo:rerun-if-changed=data");
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=src/bank.rs");
+    println!("cargo:rustc-env=MAP_IDS={}", map_ids());
     let names: serde_json::Value = serde_json::from_str(&fs::read_to_string("data/names.json").unwrap()).unwrap();
     let (mut items, mut bank, mut tight) = (Vec::new(), Vec::new(), Vec::new());
     for group in ["brandsets", "gearsets", "gear", "weapons"] {
@@ -42,6 +48,21 @@ fn main() {
     fs::write(out.join("bank.bin"), bank).unwrap();
     fs::write(out.join("tight.bin"), tight).unwrap();
     fs::write(out.join("items.json"), meta.to_string()).unwrap();
+}
+
+/// The ids in `data/maps.json` as text for messages: "a, b or c".
+fn map_ids() -> String {
+    let maps: serde_json::Value = serde_json::from_str(&fs::read_to_string("data/maps.json").unwrap()).unwrap();
+    let ids: Vec<&str> = maps
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["id"].as_str().unwrap())
+        .collect();
+    match ids.split_last().expect("at least one map") {
+        (last, []) => (*last).to_owned(),
+        (last, rest) => format!("{} or {last}", rest.join(", ")),
+    }
 }
 
 /// Square greyscale mask of the glyph plus its bounding box.

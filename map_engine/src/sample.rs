@@ -84,6 +84,26 @@ fn cubic(x: f32) -> f32 {
     }
 }
 
+/// The two colours icons are drawn in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Channel {
+    White,
+    Green,
+}
+
+impl Channel {
+    /// In index order.
+    pub const ALL: [Self; 2] = [Self::White, Self::Green];
+
+    /// How much of this colour a pixel has.
+    pub fn level(self, rgb: [f32; 3]) -> f32 {
+        match self {
+            Self::White => whiteness(rgb),
+            Self::Green => greenness(rgb, false),
+        }
+    }
+}
+
 /// How white a pixel is.
 pub fn whiteness([r, g, b]: [f32; 3]) -> f32 {
     r.min(g).min(b)
