@@ -60,6 +60,8 @@ let report = scanner.scan(&image, None)?;
 
 ## How it works
 
+What each source file does is listed in the [main README](../README.md#project-structure).
+
 1. **Locate.** Try the game's default view for each map. If the icons aren't where they should be, find
    icon-like shapes anywhere on screen and match the angles between them to each map's layout. Angles
    don't change with resolution, aspect ratio, zoom or pan. (`locate.rs`,
