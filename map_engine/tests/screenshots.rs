@@ -1,9 +1,9 @@
 //! Real screenshots of all four maps, reshaped to other resolutions, aspect ratios and zooms.
 //! `expected.json` was checked against the icons by eye.
 
-use map_engine::{ScanError, Scanner, Status, Warning};
 use image::imageops::{self, FilterType};
 use image::{Rgb, RgbImage};
+use map_engine::{ScanError, Scanner, Status, Warning};
 use std::collections::HashMap;
 
 #[derive(serde::Deserialize)]
