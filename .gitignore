@@ -1,4 +1,7 @@
 /map_engine/target
 /server/bin
+# Daily loot and API keys
+/data
+/server/data
 .env
 .claude/

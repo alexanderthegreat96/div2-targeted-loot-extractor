@@ -15,7 +15,7 @@ ENGINE_ADDR     ?= 127.0.0.1:8820
 VERSION         ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS         := -s -w -X main.version=$(VERSION)
 
-.PHONY: help build run tidy fmt vet test test-cover check clean \
+.PHONY: help build run apikey tidy fmt vet test test-cover check clean \
         engine-build engine-run engine-test \
         docker-build up down restart logs logs-api logs-engine ps console \
         docker-scope docker-clean docker-purge
@@ -25,6 +25,7 @@ help:
 	@echo "============================================="
 	@echo "  make build           - Build the Go api binary into $(BIN_DIR)/"
 	@echo "  make run             - Run the API from source (needs a local engine)"
+	@echo "  make apikey ARGS=... - Manage local API keys: 'add NAME', 'remove NAME' or 'list'"
 	@echo "  make engine-build    - Build the Rust scan engine (release, --features serve)"
 	@echo "  make engine-run      - Run the scan engine on $(ENGINE_ADDR)"
 	@echo ""
@@ -57,6 +58,10 @@ build:
 
 run:
 	cd $(SERVER_DIR) && DIV2_SIDECAR_ADDR=$(ENGINE_ADDR) $(GO) run ./cmd/server
+
+# For the Docker stack: docker compose exec api server apikey list
+apikey:
+	@cd $(SERVER_DIR) && $(GO) run ./cmd/server apikey $(ARGS)
 
 engine-build:
 	cd $(ENGINE_DIR) && $(CARGO) build --release --features serve

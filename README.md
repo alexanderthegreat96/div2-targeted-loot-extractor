@@ -33,7 +33,7 @@ engine over HTTP (`POST /scan/{city}`), stores the day's loot, and serves the ic
 ├── Dockerfile.api         Image for the Go API
 ├── Dockerfile.engine      Image for the Rust engine
 ├── Makefile               Shortcuts for building, running and testing (`make help`)
-├── .env.example           Template for `.env`: login, port, storage folders
+├── .env.example           Template for `.env`: login, port, dev mode, storage folders
 ├── api.png, loot.png, scanner.png   Screenshots used in this README
 ├── LICENSE                MIT, for the code
 └── README.md
@@ -104,12 +104,15 @@ After an intended change to the readings, record the snapshot again and review i
 | File | What it does |
 | --- | --- |
 | `cmd/server/main.go` | Entry point: loads the settings, connects the parts and sets up the routes. |
-| `internal/api/handlers.go` | The `/api/*` endpoints: login, scan, loot and health. |
+| `cmd/server/apikey.go` | The `apikey` command: add, remove and list API keys. |
+| `internal/api/handlers.go` | The `/api/*` endpoints: login, scan, loot and health, and who may use them. |
+| `internal/apikey/store.go` | Keeps the API keys in a JSON file and checks them. |
 | `internal/auth/auth.go` | Login check and sessions. |
 | `internal/config/config.go` | Settings from the environment and `.env`, with defaults. |
 | `internal/loot/store.go` | Saves each day's loot as a JSON file and reads the latest one back. |
 | `internal/scanner/client.go` | Sends screenshots to the Rust engine and parses its answer. |
-| `internal/api/handlers_test.go`, `internal/loot/store_test.go` | Tests for the scan modes and the loot store. |
+| `internal/api/handlers_test.go`, `access_test.go` | Tests for the scan modes, and for who may use which endpoint. |
+| `internal/apikey/store_test.go`, `internal/loot/store_test.go` | Tests for the key store and the loot store. |
 | `web/embed.go` | Bakes the web UI into the binary. |
 | `web/static/index.html`, `app.js` | Login and scanner page. |
 | `web/static/loot-preview.html` | The day's loot at a glance, served at `/loot-preview`. |
@@ -156,14 +159,14 @@ Engine internals, output format, and how to add new loot or maps live in
 
 Everything is served by the Go API (default `:8080`). Scanning requires an authenticated
 session — call `POST /api/login` first; it sets an `HttpOnly` `session` cookie you send on subsequent
-requests.
+requests. Reading the loot needs an [API key](#api-keys) or that same session.
 
 | Method & path                  | Auth   | Purpose                                                            |
 | ------------------------------ | ------ | ------------------------------------------------------------------ |
 | `POST /api/login`              | —      | Log in with `{"username","password"}`; sets the `session` cookie.  |
 | `POST /api/logout`             | —      | Clear the session.                                                 |
 | `POST /api/scan`               | cookie | Scan an uploaded screenshot.                                       |
-| `GET /api/loot`                | —      | The most recent day of stored loot.                                |
+| `GET /api/loot`                | key    | The most recent day of stored loot.                                |
 | `GET /api/health`              | —      | `{"sidecar": true｜false}` — whether the scan engine is reachable. |
 | `GET /assets/<group>/<id>.png` | —      | Loot icon images referenced by scan results.                       |
 | `GET /`                        | —      | Web UI.                                                            |
@@ -217,10 +220,36 @@ In `legacy` mode a `candidate` for the shared Ember Engine glyph may be downgrad
 Errors: `401` (not logged in), `413` (empty upload or over 24 MiB), `422` with `{"error": "…"}` (map
 not recognised, image undecodable, off-zoom capture, etc.).
 
+### API keys
+
+An API key gives read access to `GET /api/loot` and nothing else. Send it in a header:
+
+```sh
+curl -H "X-API-Key: div2_…" http://localhost:8080/api/loot
+```
+
+`Authorization: Bearer <key>` works too. Keys have a name and are managed from the command line:
+
+```sh
+# Docker
+docker compose exec api server apikey add my-bot      # prints the new key
+docker compose exec api server apikey remove my-bot
+docker compose exec api server apikey list
+
+# Local, no containers
+make apikey ARGS="add my-bot"
+```
+
+Changes apply at once, without a restart. The keys are stored as plain text in `api_keys.json` in the data
+folder (`DIV2_DATA_DIR`), so keep that file private.
+
+With `DIV2_DEV_MODE=true` in `.env`, `/api/loot` needs no key. Use it for local development only. Scanning
+always needs a login, in dev mode too.
+
 ### `GET /api/loot`
 
-The most recent day of stored loot. A day runs from one in-game reset (08:00 UTC) to the next. No login is
-needed. With `?map=<id>` it returns just that area (`404` if it was not scanned that day).
+The most recent day of stored loot. A day runs from one in-game reset (08:00 UTC) to the next.
+Needs an API key or a login, except in dev mode. With `?map=<id>` it returns just that area (`404` if it was not scanned that day).
 
 ```jsonc
 {
