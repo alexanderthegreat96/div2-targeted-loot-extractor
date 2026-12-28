@@ -234,3 +234,8 @@ reimplementation of that scanner's engine and the surrounding service.
 
 Icons and _Tom Clancy's The Division 2_ are property of **Ubisoft**. This is an unofficial,
 fan-made tool and is not affiliated with or endorsed by Ubisoft.
+
+## License
+
+The code is released under the [MIT License](LICENSE). It does not cover the game icons and other game
+assets, which belong to Ubisoft.
