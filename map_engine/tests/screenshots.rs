@@ -1,7 +1,7 @@
 //! Real screenshots of all four maps, reshaped to other resolutions, aspect ratios and zooms.
 //! `expected.json` was checked against the icons by eye.
 
-use map_engine::{ScanError, Scanner, Status};
+use map_engine::{ScanError, Scanner, Status, Warning};
 use image::imageops::{self, FilterType};
 use image::{Rgb, RgbImage};
 use std::collections::HashMap;
@@ -28,7 +28,7 @@ fn check(share: f32, change: impl Fn(RgbImage) -> RgbImage) {
                 assert_eq!(Some(&got.id), loot.as_ref(), "{shot}: {}", l.location);
                 read += 1;
             }
-            visible += usize::from(loot.is_some() && !l.warnings.contains(&"Outside the screenshot"));
+            visible += usize::from(loot.is_some() && !l.warnings.contains(&Warning::OutsideScreenshot));
         }
         assert!(
             read as f32 >= share * visible as f32,

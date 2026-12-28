@@ -8,23 +8,34 @@
 //! }
 //! ```
 
+mod bank;
 mod data;
+mod field;
+mod layout;
 mod locate;
 mod lock;
+mod matcher;
 mod math;
+mod reading;
 mod sample;
 mod score;
+mod shapes;
+mod verdict;
+mod warning;
 
 #[cfg(feature = "serve")]
 mod config;
 #[cfg(feature = "serve")]
 pub mod server;
 #[cfg(feature = "serve")]
+mod sha256;
+#[cfg(feature = "serve")]
 mod wire;
 
 #[cfg(feature = "serve")]
 pub use config::ServerConfig;
-pub use score::{Candidate, Reading, Status};
+pub use reading::{Candidate, Reading, Status};
+pub use warning::Warning;
 
 use image::RgbImage;
 use rayon::prelude::*;
@@ -53,7 +64,7 @@ impl std::fmt::Display for ScanError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::TooSmall => "the screenshot is too small: at least 720 lines are needed",
-            Self::UnknownMap => "unknown map id: use dc, ny, bk or cp",
+            Self::UnknownMap => concat!("unknown map id: use ", env!("MAP_IDS")),
             Self::MapNotFound => "no map found: open the full map with Targeted Loot shown",
         })
     }
@@ -81,13 +92,18 @@ impl Scanner {
         }
     }
 
+    /// The maps that can be recognised.
+    pub fn map_ids(&self) -> impl Iterator<Item = &str> {
+        self.data.maps.iter().map(|m| m.id.as_str())
+    }
+
     /// Scan a screenshot. `map` restricts the search to one map id; `None` detects it.
     pub fn scan(&self, img: &RgbImage, map: Option<&str>) -> Result<Report, ScanError> {
         let start = std::time::Instant::now();
         if img.width().min(img.height()) < 700 {
             return Err(ScanError::TooSmall);
         }
-        if map.is_some_and(|id| self.data.maps.iter().all(|m| m.id != id)) {
+        if map.is_some_and(|id| self.map_ids().all(|m| m != id)) {
             return Err(ScanError::UnknownMap);
         }
         let brighter = sample::normalize_brightness(img);

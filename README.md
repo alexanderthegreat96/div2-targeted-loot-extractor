@@ -22,6 +22,104 @@ engine over HTTP (`POST /scan/{city}`), stores the day's loot, and serves the ic
 ![admin-ui-scanner](scanner.png)
 ![api](api.png)
 
+## Project structure
+
+```
+.
+├── map_engine/            Rust scan engine: screenshot in, loot out
+├── server/                Go HTTP API and web UI
+├── sample_screenshots/    59 real map captures, by map, for trying out the scanner
+├── docker-compose.yml     Runs both services; only the API is reachable from outside
+├── Dockerfile.api         Image for the Go API
+├── Dockerfile.engine      Image for the Rust engine
+├── Makefile               Shortcuts for building, running and testing (`make help`)
+├── .env.example           Template for `.env`: login, port, dev mode, storage folders
+├── api.png, loot.png, scanner.png   Screenshots used in this README
+├── LICENSE                MIT, for the code
+└── README.md
+```
+
+### `map_engine/`: the scan engine
+
+A screenshot goes through these files in order:
+
+```
+lib.rs ─> locate.rs ──────────────────> score.rs ──────────────────> reading.rs
+scan()    which map, and where is it?   what is at each location?    the result
+          ├─ shapes.rs                  ├─ field.rs
+          └─ layout.rs                  ├─ lock.rs
+                                        ├─ matcher.rs
+                                        └─ verdict.rs
+```
+
+| File | What it does |
+| --- | --- |
+| **Entry points** | |
+| `src/lib.rs` | The library: `Scanner`, `Report` and `ScanError`. Runs a scan from start to finish. |
+| `src/main.rs` | The command line tool: options, JSON or table output, screen capture, starting the server. |
+| **Finding the map** | |
+| `src/locate.rs` | Works out which map is shown and where. Tries the default view, then the pattern search, then fine-tunes. |
+| `src/shapes.rs` | Pattern search, step 1: finds icon-like shapes anywhere on screen. |
+| `src/layout.rs` | Pattern search, step 2: matches those shapes to a map's layout to get scale and offset. |
+| **Reading the loot** | |
+| `src/score.rs` | Reads one location by running the steps below. |
+| `src/field.rs` | Cuts out the pixels around a location and masks whatever overlaps its icon. |
+| `src/lock.rs` | Finds the padlock drawn over locked missions, so that it can be ignored. |
+| `src/matcher.rs` | Compares the pixels to every icon: a quick pass for a shortlist, then a precise one. |
+| `src/verdict.rs` | Turns the score and its lead over the runner-up into a status. |
+| **Results** | |
+| `src/reading.rs` | The result for one location: `Reading`, `Candidate` and `Status`. |
+| `src/warning.rs` | Every reason to doubt a reading, and whether it rules out `confident`. |
+| **Shared building blocks** | |
+| `src/data.rs` | Loads the embedded maps, thresholds and icon templates. |
+| `src/bank.rs` | Template sizes, shared by `build.rs` and the engine. |
+| `src/sample.rs` | Reads pixels from the screenshot: resampling, white and green channels, brightness correction. |
+| `src/math.rs` | Fast dot product, correlation and percentile. |
+| **HTTP server** (`--features serve`) | |
+| `src/server.rs` | `POST /scan/{city}` and `GET /health`, with a pool of worker threads. |
+| `src/wire.rs` | The JSON format the Go API expects. |
+| `src/config.rs` | Server settings from `.env`: host, port and number of workers. |
+| `src/sha256.rs` | Hash of the uploaded image, used to label each scan. |
+| **Build and data** | |
+| `build.rs` | Turns the icons into the template bank that is baked into the binary. |
+| `data/maps.json` | The four maps: every location with its name, kind and coordinates. |
+| `data/names.json` | Display name of each loot icon. |
+| `data/rules.json` | Score and margin thresholds for each loot group. |
+| `data/lock.json` | Template of the padlock. |
+| `icons/<group>/<id>.png` | The icons, in `brandsets`, `gearsets`, `gear` and `weapons`. Used for matching and shown in the web UI. |
+| `Cargo.toml`, `Cargo.lock` | Dependencies and the optional features `serve` and `capture`. |
+| `rustfmt.toml`, `.dockerignore` | Code formatting, and what to leave out of the Docker image. |
+| `README.md` | Engine usage, how it works, and how to add loot or maps. |
+| **Tests** | |
+| `tests/screenshots.rs` | Are the readings right? Real screenshots at many resolutions, aspect ratios and zooms. |
+| `tests/expected.json` | The correct loot for those screenshots, checked by eye. |
+| `tests/snapshot.rs` | Did any reading change? Compares the full output with the recording in `tests/snapshot.txt`. |
+| `tests/shots/` | The screenshots. |
+
+After an intended change to the readings, record the snapshot again and review its diff. From
+`map_engine/`, in a POSIX shell: `UPDATE_SNAPSHOT=1 cargo test --test snapshot`.
+
+### `server/`: the Go API
+
+| File | What it does |
+| --- | --- |
+| `cmd/server/main.go` | Entry point: loads the settings, connects the parts and sets up the routes. |
+| `cmd/server/apikey.go` | The `apikey` command: add, remove and list API keys. |
+| `internal/api/handlers.go` | The `/api/*` endpoints: login, scan, loot and health, and who may use them. |
+| `internal/apikey/store.go` | Keeps the API keys in a JSON file and checks them. |
+| `internal/auth/auth.go` | Login check and sessions. |
+| `internal/config/config.go` | Settings from the environment and `.env`, with defaults. |
+| `internal/loot/store.go` | Saves each day's loot as a JSON file and reads the latest one back. |
+| `internal/scanner/client.go` | Sends screenshots to the Rust engine and parses its answer. |
+| `internal/api/handlers_test.go`, `access_test.go` | Tests for the scan modes, and for who may use which endpoint. |
+| `internal/apikey/store_test.go`, `internal/loot/store_test.go` | Tests for the key store and the loot store. |
+| `web/embed.go` | Bakes the web UI into the binary. |
+| `web/static/index.html`, `app.js` | Login and scanner page. |
+| `web/static/loot-preview.html` | The day's loot at a glance, served at `/loot-preview`. |
+| `web/static/style.css` | Styles for both pages. |
+| `go.mod`, `go.sum` | Go dependencies. |
+| `.project-root`, `.dockerignore` | Marks the root folder when looking for `.env`, and what to leave out of the Docker image. |
+
 ## Running it
 
 ### Docker (both services)
@@ -59,16 +157,16 @@ Engine internals, output format, and how to add new loot or maps live in
 
 ## API
 
-Everything is served by the Go API (default `:8080`). Scanning and loot require an authenticated
+Everything is served by the Go API (default `:8080`). Scanning requires an authenticated
 session — call `POST /api/login` first; it sets an `HttpOnly` `session` cookie you send on subsequent
-requests.
+requests. Reading the loot needs an [API key](#api-keys) or that same session.
 
 | Method & path                  | Auth   | Purpose                                                            |
 | ------------------------------ | ------ | ------------------------------------------------------------------ |
 | `POST /api/login`              | —      | Log in with `{"username","password"}`; sets the `session` cookie.  |
 | `POST /api/logout`             | —      | Clear the session.                                                 |
 | `POST /api/scan`               | cookie | Scan an uploaded screenshot.                                       |
-| `GET /api/loot`                | cookie | The loot stored for the current game day.                          |
+| `GET /api/loot`                | key    | The most recent day of stored loot.                                |
 | `GET /api/health`              | —      | `{"sidecar": true｜false}` — whether the scan engine is reachable. |
 | `GET /assets/<group>/<id>.png` | —      | Loot icon images referenced by scan results.                       |
 | `GET /`                        | —      | Web UI.                                                            |
@@ -122,10 +220,35 @@ In `legacy` mode a `candidate` for the shared Ember Engine glyph may be downgrad
 Errors: `401` (not logged in), `413` (empty upload or over 24 MiB), `422` with `{"error": "…"}` (map
 not recognised, image undecodable, off-zoom capture, etc.).
 
+### API keys
+
+An API key gives read access to `GET /api/loot` and nothing else. Send it in a header:
+
+```sh
+curl -H "X-API-Key: div2_…" http://localhost:8080/api/loot
+```
+
+`Authorization: Bearer <key>` works too. Keys have a name and are managed from the command line:
+
+```sh
+make api-key add NAME=my-bot       # prints the new key
+make api-key remove NAME=my-bot
+make api-key list
+```
+
+These use the local data folder. Append `DOCKER=1` for the running Docker stack, or call it without make:
+`docker compose exec api server apikey list`.
+
+Changes apply at once, without a restart. The keys are stored as plain text in `api_keys.json` in the data
+folder (`DIV2_DATA_DIR`), so keep that file private.
+
+With `DIV2_DEV_MODE=true` in `.env`, `/api/loot` needs no key. Use it for local development only. Scanning
+always needs a login, in dev mode too.
+
 ### `GET /api/loot`
 
-The stored loot for the current game day (the in-game reset is 08:00 UTC, so files roll over then).
-With `?map=<id>` it returns just that area (`404` if it hasn't been scanned today).
+The most recent day of stored loot. A day runs from one in-game reset (08:00 UTC) to the next.
+Needs an API key or a login, except in dev mode. With `?map=<id>` it returns just that area (`404` if it was not scanned that day).
 
 ```jsonc
 {
@@ -137,9 +260,10 @@ With `?map=<id>` it returns just that area (`404` if it hasn't been scanned toda
       "name": "Washington, D.C.",
       "scannedAt": "2026-12-25T14:30:13Z",
       "imageHash": "c57755…",
-      "locations": {
-        "Roosevelt Island": {
-          // key = location name (marker id if unnamed)
+      "locations": [
+        // a list, sorted by marker
+        {
+          "location": "Roosevelt Island", // marker id if unnamed
           "marker": "21",
           "status": "candidate",
           "loot": "Hard Wired", // filled only for a clean candidate; "" otherwise
@@ -158,7 +282,7 @@ With `?map=<id>` it returns just that area (`404` if it hasn't been scanned toda
           },
           // ^ an IconMatch, present only on rows that are NOT confirmed loot
         },
-      },
+      ],
     },
   },
 }
@@ -234,3 +358,8 @@ reimplementation of that scanner's engine and the surrounding service.
 
 Icons and _Tom Clancy's The Division 2_ are property of **Ubisoft**. This is an unofficial,
 fan-made tool and is not affiliated with or endorsed by Ubisoft.
+
+## License
+
+The code is released under the [MIT License](LICENSE). It does not cover the game icons and other game
+assets, which belong to Ubisoft.

@@ -5,7 +5,9 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"strings"
 
+	"div2-targeted-loot/internal/apikey"
 	"div2-targeted-loot/internal/auth"
 	"div2-targeted-loot/internal/loot"
 	"div2-targeted-loot/internal/scanner"
@@ -17,10 +19,12 @@ type Handler struct {
 	auth    *auth.Store
 	scanner *scanner.Client
 	loot    *loot.Store
+	keys    *apikey.Store
+	devMode bool // the loot needs no API key
 }
 
-func NewHandler(a *auth.Store, sc *scanner.Client, lt *loot.Store) *Handler {
-	return &Handler{auth: a, scanner: sc, loot: lt}
+func NewHandler(a *auth.Store, sc *scanner.Client, lt *loot.Store, keys *apikey.Store, devMode bool) *Handler {
+	return &Handler{auth: a, scanner: sc, loot: lt, keys: keys, devMode: devMode}
 }
 
 func (h *Handler) Routes() http.Handler {
@@ -28,7 +32,7 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("POST /api/login", h.login)
 	mux.HandleFunc("POST /api/logout", h.logout)
 	mux.HandleFunc("POST /api/scan", h.requireAuth(h.scan))
-	mux.HandleFunc("GET /api/loot", h.lootLatest)
+	mux.HandleFunc("GET /api/loot", h.requireLootAccess(h.lootLatest))
 	mux.HandleFunc("GET /api/health", h.health)
 	return mux
 }
@@ -163,13 +167,49 @@ func (h *Handler) health(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		c, err := r.Cookie("session")
-		if err != nil || !h.auth.Validate(c.Value) {
+		if !h.loggedIn(r) {
 			jsonError(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
 		next(w, r)
 	}
+}
+
+// requireLootAccess lets a request through with an API key or a login session.
+// Dev mode lets everything through. API keys work for nothing but the loot.
+func (h *Handler) requireLootAccess(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if h.devMode || h.loggedIn(r) {
+			next(w, r)
+			return
+		}
+		ok, err := h.keys.Valid(requestKey(r))
+		if err != nil {
+			log.Printf("API key check failed: %v", err)
+			jsonError(w, "could not check the API key", http.StatusInternalServerError)
+			return
+		}
+		if !ok {
+			jsonError(w, "a valid API key is required (X-API-Key header)", http.StatusUnauthorized)
+			return
+		}
+		next(w, r)
+	}
+}
+
+func (h *Handler) loggedIn(r *http.Request) bool {
+	c, err := r.Cookie("session")
+	return err == nil && h.auth.Validate(c.Value)
+}
+
+// requestKey returns the key from "X-API-Key" or "Authorization: Bearer". It is
+// not accepted in the URL, where it would end up in logs.
+func requestKey(r *http.Request) string {
+	if key := r.Header.Get("X-API-Key"); key != "" {
+		return key
+	}
+	key, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	return key
 }
 
 // --- helpers ---

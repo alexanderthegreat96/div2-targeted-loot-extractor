@@ -60,12 +60,17 @@ let report = scanner.scan(&image, None)?;
 
 ## How it works
 
+What each source file does is listed in the [main README](../README.md#project-structure).
+
 1. **Locate.** Try the game's default view for each map. If the icons aren't where they should be, find
    icon-like shapes anywhere on screen and match the angles between them to each map's layout. Angles
-   don't change with resolution, aspect ratio, zoom or pan. (`locate.rs`)
+   don't change with resolution, aspect ratio, zoom or pan. (`locate.rs`,
+   `shapes.rs`, `layout.rs`)
 2. **Measure icon size.** The game doesn't tie it to the map's scale, so it is measured per screenshot.
 3. **Read.** Compare each location's pixels to every icon: a quick half-resolution pass, then a precise
-   one for the best eight. Overlapping icons, padlocks and the countdown bar are masked. (`score.rs`)
+   one for the best eight. (`matcher.rs`) Overlapping icons, padlocks and the countdown bar are masked.
+   (`field.rs`, `lock.rs`)
+4. **Decide.** Check the score and its lead over the runner-up against the thresholds. (`verdict.rs`)
 
 ## Changing the data
 

@@ -35,7 +35,7 @@ func TestScanModes(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			h := NewHandler(nil, client, store)
+			h := NewHandler(nil, client, store, nil, false)
 			rr := httptest.NewRecorder()
 			h.scan(rr, httptest.NewRequest(http.MethodPost, "/api/scan?mode="+tc.mode, strings.NewReader("screenshot")))
 			daily, err := store.Latest()
