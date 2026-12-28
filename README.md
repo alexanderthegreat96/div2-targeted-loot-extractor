@@ -231,14 +231,13 @@ curl -H "X-API-Key: div2_…" http://localhost:8080/api/loot
 `Authorization: Bearer <key>` works too. Keys have a name and are managed from the command line:
 
 ```sh
-# Docker
-docker compose exec api server apikey add my-bot      # prints the new key
-docker compose exec api server apikey remove my-bot
-docker compose exec api server apikey list
-
-# Local, no containers
-make apikey ARGS="add my-bot"
+make api-key add NAME=my-bot       # prints the new key
+make api-key remove NAME=my-bot
+make api-key list
 ```
+
+These use the local data folder. Append `DOCKER=1` for the running Docker stack, or call it without make:
+`docker compose exec api server apikey list`.
 
 Changes apply at once, without a restart. The keys are stored as plain text in `api_keys.json` in the data
 folder (`DIV2_DATA_DIR`), so keep that file private.

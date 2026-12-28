@@ -15,7 +15,7 @@ ENGINE_ADDR     ?= 127.0.0.1:8820
 VERSION         ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS         := -s -w -X main.version=$(VERSION)
 
-.PHONY: help build run apikey tidy fmt vet test test-cover check clean \
+.PHONY: help build run api-key tidy fmt vet test test-cover check clean \
         engine-build engine-run engine-test \
         docker-build up down restart logs logs-api logs-engine ps console \
         docker-scope docker-clean docker-purge
@@ -25,7 +25,12 @@ help:
 	@echo "============================================="
 	@echo "  make build           - Build the Go api binary into $(BIN_DIR)/"
 	@echo "  make run             - Run the API from source (needs a local engine)"
-	@echo "  make apikey ARGS=... - Manage local API keys: 'add NAME', 'remove NAME' or 'list'"
+	@echo ""
+	@echo "API keys (append DOCKER=1 for the Docker stack):"
+	@echo "  make api-key add NAME=my-bot     - Create a key and print it"
+	@echo "  make api-key remove NAME=my-bot  - Delete a key"
+	@echo "  make api-key list                - Show every key"
+	@echo ""
 	@echo "  make engine-build    - Build the Rust scan engine (release, --features serve)"
 	@echo "  make engine-run      - Run the scan engine on $(ENGINE_ADDR)"
 	@echo ""
@@ -59,9 +64,32 @@ build:
 run:
 	cd $(SERVER_DIR) && DIV2_SIDECAR_ADDR=$(ENGINE_ADDR) $(GO) run ./cmd/server
 
-# For the Docker stack: docker compose exec api server apikey list
-apikey:
-	@cd $(SERVER_DIR) && $(GO) run ./cmd/server apikey $(ARGS)
+# make api-key add NAME=my-bot | make api-key remove NAME=my-bot | make api-key list
+# Works on the local data folder, or on the running Docker stack with DOCKER=1.
+ifeq ($(firstword $(MAKECMDGOALS)),api-key)
+API_KEY_ACTION := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
+# Only from the command line: some systems set NAME in the environment.
+API_KEY_NAME   := $(if $(filter command,$(firstword $(origin NAME))),$(NAME))
+ifeq ($(filter add remove list,$(API_KEY_ACTION)),)
+$(error usage: make api-key add NAME=my-bot | make api-key remove NAME=my-bot | make api-key list)
+endif
+ifneq ($(words $(API_KEY_ACTION)),1)
+$(error give one action and pass the name as NAME=my-bot)
+endif
+ifneq ($(API_KEY_ACTION),list)
+ifeq ($(strip $(API_KEY_NAME)),)
+$(error which key? make api-key $(API_KEY_ACTION) NAME=my-bot)
+endif
+endif
+# The action is an argument, not a target of its own.
+.PHONY: $(API_KEY_ACTION)
+$(API_KEY_ACTION):
+	@:
+endif
+
+api-key:
+	@$(if $(DOCKER),docker compose exec api server,cd $(SERVER_DIR) && $(GO) run ./cmd/server) \
+		apikey $(API_KEY_ACTION) $(if $(API_KEY_NAME),"$(API_KEY_NAME)")
 
 engine-build:
 	cd $(ENGINE_DIR) && $(CARGO) build --release --features serve
