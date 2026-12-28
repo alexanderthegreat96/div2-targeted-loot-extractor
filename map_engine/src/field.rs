@@ -5,6 +5,11 @@ use crate::math::percentile;
 use crate::sample::{greenness, patch, whiteness, Transform};
 use image::RgbImage;
 
+/// The patch pixels that `mission_unit` and `district_unit` in `maps.json` refer to.
+const UNIT_PIXELS: f32 = 36.0;
+/// The middle of a patch, in pixel indices.
+const CENTRE: f32 = (FIELD as f32 - 1.0) / 2.0;
+
 /// Where the map sits in the screenshot, and how large its icons are drawn.
 /// Icon size is separate because the game does not tie it to the map scale.
 #[derive(Debug, Clone, Copy)]
@@ -12,6 +17,17 @@ pub struct Placement {
     pub t: Transform,
     pub mission: f32,
     pub district: f32,
+}
+
+impl Placement {
+    /// Size of one patch pixel in map space, on a mission icon.
+    pub fn mission_step(&self, map: &Map) -> f32 {
+        map.mission_unit * self.mission / UNIT_PIXELS
+    }
+    /// The same on a zone icon.
+    pub fn district_step(&self, map: &Map) -> f32 {
+        map.district_unit * self.district / UNIT_PIXELS
+    }
 }
 
 /// One location's pixels, reduced to a white and a green channel (indexed by `Channel`).
@@ -79,9 +95,9 @@ impl Field {
 /// Size of one patch pixel in map space.
 pub fn step(map: &Map, loc: &Location, p: Placement) -> f32 {
     if loc.area {
-        map.district_unit * p.district / 36.0
+        p.district_step(map)
     } else {
-        map.mission_unit * p.mission / 36.0
+        p.mission_step(map)
     }
 }
 
@@ -102,8 +118,8 @@ fn area_weight(img: &RgbImage, map: &Map, loc: &Location, p: Placement, step: f3
     let mut any = false;
     let weight = (0..FIELD * FIELD)
         .map(|i| {
-            let x = loc.x + ((i % FIELD) as f32 - 23.5) * step;
-            let y = loc.y + ((i / FIELD) as f32 - 23.5) * step;
+            let x = loc.x + ((i % FIELD) as f32 - CENTRE) * step;
+            let y = loc.y + ((i / FIELD) as f32 - CENTRE) * step;
             let bar = map.countdown && (l..=r).contains(&x) && (t..b).contains(&y);
             let cut = bar
                 || near
@@ -132,7 +148,7 @@ fn neighbour_weight(map: &Map, loc: &Location, step: f32) -> Option<Vec<f32>> {
     (!near.is_empty()).then(|| {
         (0..FIELD * FIELD)
             .map(|i| {
-                let (x, y) = ((i % FIELD) as f32 - 23.5, (i / FIELD) as f32 - 23.5);
+                let (x, y) = ((i % FIELD) as f32 - CENTRE, (i / FIELD) as f32 - CENTRE);
                 near.iter()
                     .map(|n| (((x - n.0).hypot(y - n.1) - 13.0) / 5.0).clamp(0.0, 1.0))
                     .product()

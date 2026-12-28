@@ -18,6 +18,8 @@ use rayon::prelude::*;
 const ICON_SCALES: [f32; 7] = [0.28, 0.39, 0.53, 0.72, 1.0, 1.36, 1.85];
 /// Quick score at which a location counts as really showing an icon.
 const HIT: f32 = 0.68;
+/// The middle of the bank's size range.
+const MIDDLE_SIZE: f32 = SIZES[SIZES.len() / 2] as f32;
 
 /// The best match at one location.
 struct Sighting {
@@ -166,13 +168,14 @@ fn icon_scale(img: &RgbImage, data: &Data, map: &Map, t: Transform, area: bool) 
         .unwrap()
 }
 
+/// Average size of the icons seen, relative to the middle of the bank's range.
 fn mean_size(found: &[Sighting]) -> Option<f32> {
     let hits: Vec<f32> = found
         .iter()
         .filter(|s| s.is_hit())
-        .map(|s| SIZES[s.best.size])
+        .map(|s| SIZES[s.best.size] as f32)
         .collect();
-    (!hits.is_empty()).then(|| hits.iter().sum::<f32>() / hits.len() as f32 / 38.0)
+    (!hits.is_empty()).then(|| hits.iter().sum::<f32>() / hits.len() as f32 / MIDDLE_SIZE)
 }
 
 /// Best rough match at each visible location, or at one in `every`.
@@ -194,7 +197,7 @@ fn quick_pass(img: &RgbImage, data: &Data, map: &Map, p: Placement, area: bool, 
 /// Nudge the transform so that the icons found line up exactly.
 fn refine<'a>(img: &RgbImage, data: &Data, mut at: Located<'a>) -> Located<'a> {
     let p = at.placement;
-    let unit = at.map.mission_unit * p.mission / 36.0;
+    let unit = p.mission_step(at.map);
     let pairs: Vec<PointPair> = at
         .found
         .iter()

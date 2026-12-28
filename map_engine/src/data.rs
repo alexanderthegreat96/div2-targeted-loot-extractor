@@ -1,5 +1,6 @@
 //! Embedded reference data: map layouts, thresholds and the icon template bank.
 
+pub use crate::bank::{SIDE, SIZES, TIGHT};
 use crate::math::normalize;
 use crate::sample::Channel;
 use serde::Deserialize;
@@ -10,13 +11,10 @@ pub const VIEW_W: f32 = 2048.0;
 pub const VIEW_H: f32 = 1152.0;
 
 /// Templates are SIDE x SIDE and slide inside a FIELD x FIELD patch.
-pub const SIDE: usize = 40;
 pub const FIELD: usize = 48;
-pub const SIZES: [f32; 7] = [32.0, 34.0, 36.0, 38.0, 40.0, 42.0, 44.0];
 /// Half-resolution versions, used to shortlist icons quickly.
 pub const COARSE: usize = SIDE / 2;
 pub const COARSE_FIELD: usize = FIELD / 2;
-pub const TIGHT: usize = 20;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Location {
@@ -36,6 +34,7 @@ pub struct Location {
 pub struct Map {
     pub id: String,
     pub name: String,
+    /// Map units covered by `UNIT_PIXELS` patch pixels, on a mission and on a zone icon.
     pub mission_unit: f32,
     pub district_unit: f32,
     pub obstacle_radius: f32,

@@ -6,6 +6,9 @@ use crate::field::Field;
 use crate::math::{dot, normalize, Weighted};
 use crate::sample::Channel;
 
+/// The offset at which a template sits in the middle of the patch.
+const CENTRED: f32 = ((FIELD - SIDE) / 2) as f32;
+
 /// How thorough the quick pass is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Detail {
@@ -39,10 +42,9 @@ pub fn quick(field: &Field, data: &Data, detail: Detail) -> Vec<(usize, Quick)> 
     let spots: Vec<_> = offsets(COARSE_FIELD, COARSE)
         .filter(|(x, y)| detail == Detail::Full || (x + y) % 2 == 0)
         .collect();
-    let sizes: &[usize] = if detail == Detail::Full {
-        &[0, 1, 2, 3, 4, 5, 6]
-    } else {
-        &[1, 3, 5]
+    let sizes: Vec<usize> = match detail {
+        Detail::Full => (0..SIZES.len()).collect(),
+        Detail::Rough => (1..SIZES.len()).step_by(2).collect(),
     };
     // Skip a channel that holds nothing: usually only one of the two does.
     let windows = Channel::ALL.map(|c| {
@@ -60,7 +62,7 @@ pub fn quick(field: &Field, data: &Data, detail: Detail) -> Vec<(usize, Quick)> 
             let c = data.items[item].channel();
             let mut best = Quick::default();
             for (win, (dx, dy)) in windows[c as usize].iter().zip(&spots) {
-                for &size in sizes {
+                for &size in &sizes {
                     let score = match win {
                         Window::Plain(w) => dot(w, data.coarse(item, size)),
                         Window::Masked(w) => w.corr(data.coarse_raw(item, size), data.coarse_sq(item, size)),
@@ -69,8 +71,8 @@ pub fn quick(field: &Field, data: &Data, detail: Detail) -> Vec<(usize, Quick)> 
                         best = Quick {
                             score,
                             size,
-                            dx: *dx as f32 * 2.0 - 4.0,
-                            dy: *dy as f32 * 2.0 - 4.0,
+                            dx: *dx as f32 * 2.0 - CENTRED,
+                            dy: *dy as f32 * 2.0 - CENTRED,
                         };
                     }
                 }

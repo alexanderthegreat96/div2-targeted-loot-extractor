@@ -62,10 +62,7 @@ fn route(scanner: &Scanner, request: &mut Request) -> Reply {
     let url = request.url().to_string();
     let path = url.split('?').next().unwrap_or("");
     match (request.method(), path) {
-        (Method::Get, "/health") => (
-            200,
-            r#"{"status":true,"maps":["auto","dc","ny","bk","cp"]}"#.to_string(),
-        ),
+        (Method::Get, "/health") => (200, health(scanner)),
         (Method::Get, "/") => (
             200,
             r#"{"status":true,"service":"Division 2 Targeted Loot Scanner","endpoints":["/scan/{city}","/health"]}"#
@@ -79,10 +76,16 @@ fn route(scanner: &Scanner, request: &mut Request) -> Reply {
     }
 }
 
-const CITIES: [&str; 5] = ["auto", "dc", "ny", "bk", "cp"];
+/// Accepted in place of a map id: detect the map.
+const AUTO: &str = "auto";
+
+fn health(scanner: &Scanner) -> String {
+    let maps: Vec<_> = std::iter::once(AUTO).chain(scanner.map_ids()).collect();
+    serde_json::json!({ "status": true, "maps": maps }).to_string()
+}
 
 fn scan(scanner: &Scanner, city: &str, request: &mut Request) -> Reply {
-    if !CITIES.contains(&city) {
+    if city != AUTO && scanner.map_ids().all(|id| id != city) {
         return (400, error_json(&format!("unknown map: {city}")));
     }
     let mut body = Vec::new();
@@ -102,7 +105,7 @@ fn scan(scanner: &Scanner, city: &str, request: &mut Request) -> Reply {
         Ok(i) => i.to_rgb8(),
         Err(e) => return (422, error_json(&format!("could not read image: {e}"))),
     };
-    let map = (city != "auto").then_some(city);
+    let map = (city != AUTO).then_some(city);
     match scanner.scan(&img, map) {
         Ok(report) => match serde_json::to_string(&ScanResult::from_report(&report, &body)) {
             Ok(json) => (200, json),
