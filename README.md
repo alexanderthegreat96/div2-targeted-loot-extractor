@@ -1,5 +1,7 @@
 # The Division 2: Targeted Loot Extractor
 
+[![CI](https://github.com/alexanderthegreat96/div2-targeted-loot-extractor/actions/workflows/ci.yml/badge.svg)](https://github.com/alexanderthegreat96/div2-targeted-loot-extractor/actions/workflows/ci.yml)
+
 Upload a _Tom Clancy's The Division 2_ full-map screenshot and get back the targeted loot for every
 location — mission, stronghold, control point, Dark Zone and district — at any resolution, aspect
 ratio or zoom. A small Go web API in front of a fast Rust scan engine.
@@ -29,6 +31,7 @@ engine over HTTP (`POST /scan/{city}`), stores the day's loot, and serves the ic
 ├── map_engine/            Rust scan engine: screenshot in, loot out
 ├── server/                Go HTTP API and web UI
 ├── sample_screenshots/    59 real map captures, by map, for trying out the scanner
+├── .github/workflows/ci.yml   Checks every pull request: lint, tests and the full Docker stack
 ├── docker-compose.yml     Runs both services; only the API is reachable from outside
 ├── Dockerfile.api         Image for the Go API
 ├── Dockerfile.engine      Image for the Rust engine
