@@ -14,7 +14,7 @@ pub struct Placement {
     pub district: f32,
 }
 
-/// One location's pixels, reduced to a white and a green channel.
+/// One location's pixels, reduced to a white and a green channel (indexed by `Channel`).
 pub struct Field {
     pub channels: [Vec<f32>; 2],
     /// Pixel weights when something overlaps the icon.

@@ -10,6 +10,7 @@
 
 mod data;
 mod field;
+mod layout;
 mod locate;
 mod lock;
 mod matcher;
@@ -17,6 +18,7 @@ mod math;
 mod reading;
 mod sample;
 mod score;
+mod shapes;
 mod verdict;
 mod warning;
 

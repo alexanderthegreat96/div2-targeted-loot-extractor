@@ -3,7 +3,7 @@
 use crate::data::{Data, Item, Location, Map, FIELD, SIDE};
 use crate::field::{step, Field, Placement};
 use crate::lock::{Lock, LockFinder};
-use crate::matcher::{precise, quick, Match};
+use crate::matcher::{precise, quick, Detail, Match};
 use crate::reading::{Candidate, Reading, Status};
 use crate::verdict::decide;
 use crate::warning::Warning;
@@ -42,7 +42,11 @@ pub fn read_location(
     if let Some(l) = lock.as_ref().filter(|l| l.found) {
         field.hide(&l.hidden);
     }
-    let shortlist: Vec<usize> = quick(&field, data, 2).iter().take(SHORTLIST).map(|q| q.0).collect();
+    let shortlist: Vec<usize> = quick(&field, data, Detail::Full)
+        .iter()
+        .take(SHORTLIST)
+        .map(|q| q.0)
+        .collect();
     let ranked = precise(&field, data, &shortlist);
     let best = ranked[0];
 

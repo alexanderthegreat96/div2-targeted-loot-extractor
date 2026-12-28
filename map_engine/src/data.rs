@@ -1,6 +1,7 @@
 //! Embedded reference data: map layouts, thresholds and the icon template bank.
 
 use crate::math::normalize;
+use crate::sample::Channel;
 use serde::Deserialize;
 use std::collections::HashMap;
 
@@ -69,8 +70,12 @@ pub struct Item {
 
 impl Item {
     /// Gear sets are drawn in green, everything else in white.
-    pub fn channel(&self) -> usize {
-        usize::from(self.group == "gearsets")
+    pub fn channel(&self) -> Channel {
+        if self.group == "gearsets" {
+            Channel::Green
+        } else {
+            Channel::White
+        }
     }
 }
 
