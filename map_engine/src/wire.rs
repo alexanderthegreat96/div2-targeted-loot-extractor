@@ -11,7 +11,7 @@
 //! confirmed loot, everything else as a suggestion.
 
 use crate::score::{Candidate, Reading, Status};
-use crate::Report;
+use crate::{Report, Warning};
 use serde::Serialize;
 use std::collections::HashMap;
 
@@ -34,7 +34,7 @@ pub struct LocationResult {
     pub margin: f32,
     pub top: Vec<IconMatch>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub warnings: Vec<String>,
+    pub warnings: Vec<Warning>,
 }
 
 #[derive(Debug, Serialize)]
@@ -75,7 +75,7 @@ impl LocationResult {
             score: r.candidates.first().map_or(0.0, |c| c.score),
             margin: r.margin,
             top,
-            warnings: r.warnings.iter().map(|w| w.to_string()).collect(),
+            warnings: r.warnings.clone(),
         }
     }
 }

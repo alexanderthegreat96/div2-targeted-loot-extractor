@@ -5,6 +5,7 @@ use crate::data::{Data, Item, Location, Map, Rule, COARSE, COARSE_FIELD, FIELD, 
 use crate::lock::LockFinder;
 use crate::math::{dot, normalize, percentile, Weighted};
 use crate::sample::{greenness, patch, whiteness, Transform};
+use crate::warning::Warning;
 use image::RgbImage;
 use serde::Serialize;
 
@@ -53,7 +54,7 @@ pub struct Reading {
     pub candidates: Vec<Candidate>,
     pub margin: f32,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub warnings: Vec<&'static str>,
+    pub warnings: Vec<Warning>,
 }
 
 /// One location's pixels, reduced to a white and a green channel.
@@ -324,7 +325,7 @@ pub fn read_location(
         warnings: Vec::new(),
     };
     let Some(mut field) = Field::read(img, map, loc, p) else {
-        out.warnings.push("Outside the screenshot");
+        out.warnings.push(Warning::OutsideScreenshot);
         return out;
     };
     let mut lock = None;
@@ -344,11 +345,11 @@ pub fn read_location(
     let ranked = field.precise(data, &shortlist);
 
     if loc.shared {
-        out.warnings.push("Two loot icons overlap here");
+        out.warnings.push(Warning::SharedSpot);
     }
     if let Some(l) = &lock {
         if !l.found {
-            out.warnings.push("Possible padlock over the icon");
+            out.warnings.push(Warning::PossiblePadlock);
         } else {
             let (item, Match { size, at: (ox, oy), .. }) = ranked[0];
             let t = data.raw(item, size);
@@ -357,7 +358,7 @@ pub fn read_location(
                 .map(|i| t[i])
                 .sum();
             if covered > 0.25 * t.iter().sum::<f32>() {
-                out.warnings.push("A padlock covers too much of the icon");
+                out.warnings.push(Warning::PadlockCoversIcon);
             }
         }
     }
@@ -375,7 +376,9 @@ pub fn read_location(
     out.margin = ((score(0) - score(1)) * 1e4).round() / 1e4;
     let twins = data.similar.iter().any(|p| p.contains(&ranked[0].0));
     let rule = &data.rules[&out.candidates[0].group];
-    out.status = decide(rule, score(0), out.margin, loc.area, twins, &mut out.warnings);
+    let (status, doubts) = decide(rule, score(0), out.margin, loc.area, twins, &out.warnings);
+    out.status = status;
+    out.warnings.extend(doubts);
     if out.status == Status::Unknown && field.strength.iter().all(|&s| s < 0.5) {
         out.status = Status::Empty;
         out.warnings.clear();
@@ -386,8 +389,16 @@ pub fn read_location(
     out
 }
 
-/// Turn a score and its lead over the runner-up into a verdict.
-fn decide(rule: &Rule, score: f32, margin: f32, faded: bool, twins: bool, warnings: &mut Vec<&'static str>) -> Status {
+/// Turn a score and its lead over the runner-up into a verdict, with the reasons to doubt it.
+/// `earlier` holds the warnings raised before matching; they count towards the verdict too.
+fn decide(
+    rule: &Rule,
+    score: f32,
+    margin: f32,
+    faded: bool,
+    twins: bool,
+    earlier: &[Warning],
+) -> (Status, Vec<Warning>) {
     const EPS: f32 = 1e-5;
     let (mut least, mut gap) = (rule.score, rule.margin);
     if let (Some(s), Some(m)) = (rule.strong_score, rule.strong_margin) {
@@ -402,21 +413,24 @@ fn decide(rule: &Rule, score: f32, margin: f32, faded: bool, twins: bool, warnin
             (least, gap) = (s, m);
         }
     }
+    let mut warnings = Vec::new();
     let weak = score + EPS < least;
     if weak {
-        warnings.push("Weak match");
+        warnings.push(Warning::WeakMatch);
     }
     if margin + EPS < gap {
-        warnings.push("Two icons fit almost equally well");
+        warnings.push(Warning::CloseRunnerUp);
     }
     if twins {
-        warnings.push("This icon has a near-identical twin");
+        warnings.push(Warning::NearIdenticalTwin);
     }
-    match (weak, warnings.is_empty()) {
+    let doubtful = earlier.iter().chain(&warnings).any(|w| w.casts_doubt());
+    let status = match (weak, doubtful) {
         (true, _) => Status::Unknown,
-        (false, true) => Status::Confident,
-        (false, false) => Status::Review,
-    }
+        (false, true) => Status::Review,
+        (false, false) => Status::Confident,
+    };
+    (status, warnings)
 }
 
 #[cfg(test)]
@@ -424,7 +438,16 @@ mod tests {
     use super::*;
 
     fn verdict(group: &str, score: f32, margin: f32, faded: bool) -> Status {
-        decide(&Data::load().rules[group], score, margin, faded, false, &mut Vec::new())
+        decide(&Data::load().rules[group], score, margin, faded, false, &[]).0
+    }
+
+    #[test]
+    fn doubts_turn_a_good_match_into_a_review() {
+        let data = Data::load();
+        let verdict = |twins, earlier: &[Warning]| decide(&data.rules["brandsets"], 0.95, 0.3, false, twins, earlier);
+        assert_eq!(verdict(false, &[]), (Status::Confident, vec![]));
+        assert_eq!(verdict(true, &[]), (Status::Review, vec![Warning::NearIdenticalTwin]));
+        assert_eq!(verdict(false, &[Warning::PossiblePadlock]), (Status::Review, vec![]));
     }
 
     #[test]

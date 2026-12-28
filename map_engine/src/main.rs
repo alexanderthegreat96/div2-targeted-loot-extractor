@@ -78,6 +78,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 fn print_table(r: &Report) {
     println!("{} ({}, zoom {:.2}, {:.0} ms)", r.name, r.method, r.zoom, r.elapsed_ms);
     for l in &r.locations {
+        let warnings: Vec<_> = l.warnings.iter().map(|w| w.message()).collect();
         let (loot, score) = match (l.status, l.candidates.first()) {
             (Status::Empty, _) | (_, None) => ("-".to_owned(), 0.0),
             (Status::Confident, Some(c)) => (c.name.clone(), c.score),
@@ -88,7 +89,7 @@ fn print_table(r: &Report) {
             l.location,
             loot,
             score,
-            l.warnings.join("; ")
+            warnings.join("; ")
         );
     }
 }

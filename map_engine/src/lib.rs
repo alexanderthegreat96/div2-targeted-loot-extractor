@@ -14,6 +14,7 @@ mod lock;
 mod math;
 mod sample;
 mod score;
+mod warning;
 
 #[cfg(feature = "serve")]
 mod config;
@@ -25,6 +26,7 @@ mod wire;
 #[cfg(feature = "serve")]
 pub use config::ServerConfig;
 pub use score::{Candidate, Reading, Status};
+pub use warning::Warning;
 
 use image::RgbImage;
 use rayon::prelude::*;
